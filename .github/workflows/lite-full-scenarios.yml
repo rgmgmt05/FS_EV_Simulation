@@ -1,0 +1,47 @@
+name: Lite full-duration eight-scenario acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - tools/test_lite_full_scenarios_octave.m
+      - tools/lite_octave_config.m
+      - .github/workflows/lite-full-scenarios.yml
+      - 'kernels/*.m'
+      - '+fsd/lite*.m'
+      - 'config/*.csv'
+      - 'tests/fixtures/synthetic/**'
+
+permissions:
+  contents: read
+
+jobs:
+  lite-full-duration:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [Baseline, Detailed, Comparison]
+        group:
+          - {name: handling, scenario: '1 2 3 4'}
+          - {name: traction-and-bump, scenario: '5 7 8'}
+          - {name: endurance, scenario: '6'}
+    timeout-minutes: 120
+    steps:
+      - name: Checkout pinned Lite candidate
+        uses: actions/checkout@v4
+      - name: Install GNU Octave on off-host runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends octave
+      - name: Execute selected full-duration synthetic scenarios
+        run: octave --no-gui --quiet --eval "addpath('tools'); test_lite_full_scenarios_octave('${{ matrix.profile }}',[${{ matrix.group.scenario }}])"
+      - name: Preserve scenario histories and partial evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lite-${{ matrix.profile }}-${{ matrix.group.name }}-full-horizons
+          path: results/lite-ci-full/*.csv
+          if-no-files-found: warn

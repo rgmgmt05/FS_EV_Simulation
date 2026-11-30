@@ -1,0 +1,9 @@
+*.m text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.log text eol=lf
+*.slx binary
+*.mat binary
+*.png binary
+results/lite-design/**/*.json text eol=lf

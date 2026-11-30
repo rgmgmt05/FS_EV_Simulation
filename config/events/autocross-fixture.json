@@ -1,0 +1,79 @@
+{
+  "event": "autocross",
+  "start_gate": "start",
+  "lap_gates": [
+    "out",
+    "back",
+    "start"
+  ],
+  "laps": 2,
+  "gates": {
+    "start": {
+      "center_m": [
+        0,
+        0
+      ],
+      "forward": [
+        1,
+        0
+      ],
+      "half_width_m": 1
+    },
+    "out": {
+      "center_m": [
+        5,
+        0
+      ],
+      "forward": [
+        1,
+        0
+      ],
+      "half_width_m": 1
+    },
+    "back": {
+      "center_m": [
+        5,
+        5
+      ],
+      "forward": [
+        -1,
+        0
+      ],
+      "half_width_m": 1
+    }
+  },
+  "centerline_m": [
+    [
+      -2,
+      0
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      10,
+      5
+    ],
+    [
+      -2,
+      5
+    ],
+    [
+      -2,
+      0
+    ]
+  ],
+  "centerline_half_width_m": 1.5,
+  "cones": [
+    {
+      "id": "c1",
+      "center_m": [
+        4,
+        0.1
+      ],
+      "envelope_radius_m": 0.1
+    }
+  ],
+  "cone_penalty_s": 2
+}

@@ -1,0 +1,79 @@
+{
+  "event": "endurance",
+  "start_gate": "start",
+  "lap_gates": [
+    "out",
+    "back",
+    "start"
+  ],
+  "laps": 2,
+  "gates": {
+    "start": {
+      "center_m": [
+        0,
+        0
+      ],
+      "forward": [
+        1,
+        0
+      ],
+      "half_width_m": 1
+    },
+    "out": {
+      "center_m": [
+        5,
+        0
+      ],
+      "forward": [
+        1,
+        0
+      ],
+      "half_width_m": 1
+    },
+    "back": {
+      "center_m": [
+        5,
+        5
+      ],
+      "forward": [
+        -1,
+        0
+      ],
+      "half_width_m": 1
+    }
+  },
+  "centerline_m": [
+    [
+      -2,
+      0
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      10,
+      5
+    ],
+    [
+      -2,
+      5
+    ],
+    [
+      -2,
+      0
+    ]
+  ],
+  "centerline_half_width_m": 1.5,
+  "limits": {
+    "soc_min": 0.3,
+    "voltage_min_v": 250,
+    "discharge_current_max_a": 180,
+    "regen_current_min_a": -50,
+    "pack_temp_max_c": 55,
+    "motor_temp_max_c": 100,
+    "inverter_temp_max_c": 85,
+    "power_max_w": 80000,
+    "energy_max_j": 50000
+  }
+}

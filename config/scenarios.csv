@@ -1,0 +1,9 @@
+name,id,duration_s,initial_speed_mps
+Acceleration,1,8,0
+Braking,2,7,18
+StepSteer,3,9,12
+Circle,4,14,8
+Skidpad,5,21,8
+Endurance,6,48,8
+SplitMu,7,8,0
+Bump,8,7,8

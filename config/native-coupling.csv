@@ -1,0 +1,20 @@
+name,value,unit,source,status
+preloadNominal,300,N,Simscape clutch LSD default and provisional comparison,synthetic
+preloadLow,5,N,Low preload causal comparison,synthetic
+preloadHigh,750,N,High preload causal comparison,synthetic
+chainBearingDrag,0.001,N*m/(rad/s),Provisional sprocket bearing viscous drag,synthetic
+shaftInputFilter,0.0002,s,Simscape input conditioning,engineering estimate
+boundaryPowerTolerance,3,W,Absolute numerical allowance for a passive power port,engineering estimate
+rotEnergyAbsolute,8,J,Absolute numerical allowance for integrated shaft work,engineering estimate
+rotEnergyRelative,0.005,1,Relative rotational energy residual normalized by total boundary work,engineering estimate
+mainMaxStep,0.002,s,Provisional maximum variable-solver step,engineering estimate
+bodyHeightAbsTolerance,0.025,m,Static settling heave allowance for provisional geometry,engineering estimate
+rackTravelPerRad,0.075,m/rad,Synthetic front rack command scale,synthetic
+worstBumpTravel,0.065,m,Native fixture kinematic sweep limit,engineering estimate
+rackMass,0.8,kg,Provisional actual mass of native steering rack,synthetic
+lowerMassFraction,0.11,1,Provisional corner mass share for lower wishbone,synthetic
+upperMassFraction,0.08,1,Provisional corner mass share for upper wishbone,synthetic
+rockerMassFraction,0.06,1,Provisional corner mass share for rocker,synthetic
+rodMassFraction,0.025,1,Provisional corner mass share for each rod,synthetic
+rackFilterTime,0.005,s,Second order steering command conditioning,engineering estimate
+wrenchFilterTime,0.0002,s,Provisional strictly proper Multibody wrench interface,engineering estimate

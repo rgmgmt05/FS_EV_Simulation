@@ -1,0 +1,13 @@
+slprj/
+*.slxc
+*.autosave
+*.asv
+/results/session-*
+*.slx.bak
+/ASE_Endurance.zip
+/ase-route.csv
+/ase-timing.json
+/ase-replay.mat
+/trace.csv
+/resources/
+/*.prj

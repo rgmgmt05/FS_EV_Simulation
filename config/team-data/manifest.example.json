@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "dataset_id": "example-team-session",
+  "sources": {
+    "scale-2026": {
+      "kind": "measurement",
+      "reference": "Replace with team report, instrument and acquisition date",
+      "path": "sources/scale-report.pdf",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "tables": {
+    "parameters": {
+      "path": "tables/parameters.csv",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

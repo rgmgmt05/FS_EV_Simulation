@@ -1,0 +1,52 @@
+function [r,c] = fs_run(profile,scenario,step)
+% Run a profile and scenario as per-run overrides of the saved model.
+if nargin<1, profile="Baseline"; end
+if nargin<2, scenario="Acceleration"; end
+c=fs_config(profile,scenario);
+if nargin<3, step=c.step; end
+assert(isscalar(step) && isfinite(step) && step>0 && step<=c.step, 'Step exceeds the profile stability bound.');
+model='FS_EV';
+file=fullfile(c.root,'models',[model '.slx']);
+if ~bdIsLoaded(model)
+    if isfile(file)
+        load_system(file);
+    else
+        fs_build(profile);
+    end
+end
+assert(strcmpi(get_param(model,'FileName'),file),'A different FS_EV model is loaded.');
+workspace=get_param(model,'ModelWorkspace');
+assert(isequal(getVariable(workspace,'ParameterNames'),c.parameters.name),'Parameter names changed. Run fs_build to regenerate.');
+in=Simulink.SimulationInput(model);
+vars={'P','Cfg','Scenario','X0','KNC','TireMap','MotorMap'};
+vals={c.parameters.value,c.variant,c.scenarioID,c.initial,c.knc,c.tireMap,c.motorMap};
+for i=1:numel(vars)
+    in=in.setVariable(vars{i},vals{i},'Workspace',model);
+end
+in=in.setModelParameter('StopTime',num2str(c.duration),'FixedStep',num2str(step,16));
+logDecimation=num2str(max(1,round(0.010/step)));
+sinks=find_system(model,'SearchDepth',1,'BlockType','ToWorkspace');
+for i=1:numel(sinks)
+    if ~strcmp(get_param(sinks{i},'Decimation'),logDecimation)
+        in=in.setBlockParameter(sinks{i},'Decimation',logDecimation);
+    end
+end
+out=sim(in);
+assert(isempty(out.ErrorMessage),'Simulink reported %s',out.ErrorMessage);
+r.time=out.states.Time(:);
+names={'states','vehicle','environment','tires','suspension','kinematics','motor', ...
+    'gear','chain','differential','driveTorques','battery','brakeTorques','shaftKinematics','aerodynamics'};
+dimensions=[34 9 14 24 20 20 6 2 2 9 4 12 4 4 3];
+for i=1:numel(names)
+    sig=out.get(names{i});
+    n=numel(sig.Time);
+    assert(isequal(r.time,sig.Time(:)),'Times differ in %s.',names{i});
+    if sig.IsTimeFirst
+        samples=reshape(sig.Data,n,[]);
+    else
+        samples=reshape(sig.Data,[],n).';
+    end
+    assert(size(samples,2)==dimensions(i),'Unexpected logged size for %s.',names{i});
+    r.(names{i})=samples;
+end
+end

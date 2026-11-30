@@ -1,0 +1,109 @@
+name: Full vehicle integrated offline regression
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-physics-and-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout integrated candidate
+        uses: actions/checkout@v4
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run seven Python regression suites (54 checks)
+        run: |
+          python -B tools/test_audit_b1_startup_energy.py -v
+          python -B tools/test_compare_b1_start_modes.py -v
+          python -B tools/test_audit_full_wrench_power.py -v
+          python -B tools/test_audit_full_coupling_contract.py -v
+          python -B tools/test_audit_full_static_loads.py -v
+          python -B tools/test_audit_full_spring_preload.py -v
+          python -B tools/test_full_spring_source_contract.py -v
+      - name: Verify event scoring and measurement intake
+        run: |
+          python -B tools/test_score_events.py -v
+          python -B tools/test_validate_team_data.py -v
+      - name: Verify all unified runner suites and safety gates
+        run: python -B tools/test_full_runner_integration.py -v
+      - name: Check single-branch shallow clone Git provenance
+        run: python -B tools/test_gate_a_single_branch.py -v
+      - name: Verify sequential Windows MATLAB evidence ladder (no host execution)
+        run: |
+          python -B tools/test_gate_b_ladder.py -v
+          python -B tools/gate_b_ladder.py > full-ladder-plan.json
+      - name: Audit scoped native mechanism complexity and source topology
+        run: |
+          python -B tools/test_multibody_partitions.py -v
+          python -B tools/audit_multibody_partitions.py > full-partition-inventory.json
+      - name: Replay archived B1 mismatch (expected FAIL classification)
+        run: |
+          python -B tools/audit_b1_startup_energy.py --case Braking --output b1-report.json
+          python -c "import json; x=json.load(open('b1-report.json')); assert x['overall']=='FAIL' and x['scope']=='ARCHIVED_B1_T0_ONLY_NO_MATLAB_RUN'"
+      - name: Verify four-corner source coupling
+        run: python -B tools/audit_full_coupling_contract.py --output full-coupling-contract.json
+      - name: Verify mass-partitioned static equilibrium
+        run: python -B tools/audit_full_static_loads.py --output full-static-loads.json
+      - name: Verify pinned KNC spring reference
+        run: python -B tools/audit_full_spring_preload.py --output full-spring-preload.json
+      - name: Install portable GNU Octave
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends octave
+      - name: Run 37 real portable MATLAB physics kernel cases
+        run: octave --no-gui --quiet --eval "addpath('tools'); test_full_core_octave"
+      - name: Execute coupled 34-state Lite vehicle dynamics and short scenario segments
+        run: octave --no-gui --quiet --eval "addpath('tools'); test_lite_vehicle_octave"
+      - name: Execute full 8-second reduced Baseline acceleration and export traces
+        run: octave --no-gui --quiet --eval "addpath('tools'); test_lite_acceleration_octave"
+      - name: Verify independent wheel balances and Bump design response
+        run: |
+          octave --no-gui --quiet --eval "addpath('tools'); c=lite_octave_config(pwd,'Baseline',8); c.scenarioID=8; c.duration=2; verify_lite_platform('results/lite-ci',c)"
+      - name: Compare optimized table branches to the prior implementation
+        run: |
+          mkdir "$RUNNER_TEMP/lite-original"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/lite-original"
+          cp tests/fixtures/reference-interpolation/*.m "$RUNNER_TEMP/lite-original/kernels/"
+          (cd "$RUNNER_TEMP/lite-original" && octave --no-gui --quiet --eval "addpath('$GITHUB_WORKSPACE/tools'); test_lite_table_kernels_octave(pwd,'$GITHUB_WORKSPACE/results/lite-ci/old-table')")
+          octave --no-gui --quiet --eval "addpath('tools'); test_lite_table_kernels_octave(pwd,'results/lite-ci/new-table')"
+          python - <<'PY'
+          import csv, math, pathlib
+          for kind in ('history', 'motor'):
+              folder = pathlib.Path('results/lite-ci')
+              old, new = [list(csv.reader((folder / f'{v}-table-{kind}.csv').read_text().splitlines())) for v in ('old','new')]
+              assert len(old) == len(new) > 0
+              maximum = 0
+              for a,b in zip(old,new,strict=True):
+                  for x,y in zip(filter(None,a),filter(None,b),strict=True):
+                      x,y = float(x),float(y)
+                      assert math.isclose(x,y,rel_tol=1e-9,abs_tol=1e-8), (kind,x,y)
+                      maximum = max(maximum,abs(x-y))
+              print(f'{kind} parity maximum absolute error = {maximum:.10g}')
+          PY
+      - name: Preserve one consolidated offline evidence bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrated-offline-evidence
+          path: |
+            b1-report.json
+            full-coupling-contract.json
+            full-static-loads.json
+            full-spring-preload.json
+            full-ladder-plan.json
+            full-partition-inventory.json
+            results/lite-ci/*.csv
+            results/lite-ci/*.txt
+            results/lite-ci/bump-design-comparison.mat
+            results/lite-ci/replay-*.mat
+          if-no-files-found: ignore

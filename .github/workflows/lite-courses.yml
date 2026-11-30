@@ -1,0 +1,63 @@
+name: Lite closed-loop course and design comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/run_lite_route_octave.m
+      - tools/import_ase_route.py
+      - .github/workflows/lite-courses.yml
+      - tools/course_route.py
+      - tools/score_events.py
+      - '+fsd/lite*.m'
+      - 'config/*.csv'
+permissions:
+  contents: read
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {course: ASE, setup: nominal, chain_scale: 1.0}
+          - {course: ASE, setup: shorter, chain_scale: 1.1}
+          - {course: Skidpad, setup: nominal, chain_scale: 1.0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends octave
+      - name: Convert pinned JSAE asset and directed timing nodes
+        if: matrix.course == 'ASE'
+        run: |
+          curl -fsSL https://github.com/JSAE-ARCHIVES/FSAEJ-simulator/releases/download/v2.1.0/ASE_Endurance.zip -o "$RUNNER_TEMP/ase.zip"
+          python -B tools/import_ase_route.py "$RUNNER_TEMP/ase.zip" route.csv --timing-json timing.json
+      - name: Generate directed skidpad route
+        if: matrix.course == 'Skidpad'
+        run: |
+          cp config/events/skidpad.json timing.json
+          python -B tools/course_route.py timing.json route.csv --speed-mps 5
+      - run: octave --no-gui --quiet --eval "addpath('tools'); run_lite_route_octave('route.csv','trace.csv','${{ matrix.course }}',${{ matrix.chain_scale }})"
+      - name: Score the vehicle trace independently
+        run: |
+          python -B tools/score_events.py trace.csv timing.json > score.json
+          cat score.json
+          python -c "import json; assert json.load(open('score.json'))['status']=='COMPLETE'"
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.course == 'Skidpad'
+        with:
+          name: lite-${{ matrix.course }}-${{ matrix.setup }}-course-evidence
+          path: |
+            trace.csv
+            replay.mat
+            timing.json
+            score.json
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.course == 'ASE'
+        with:
+          name: lite-ASE-${{ matrix.setup }}-summary
+          path: score.json
+          if-no-files-found: warn

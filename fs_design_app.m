@@ -154,7 +154,7 @@ if ~isempty(files), refresh(); restoreSetup(); end
                     inspectorIDs(n)=fs_sdi_run(runs{n},runLabel(n));
                 end
             end
-            if usejava('desktop'), Simulink.sdi.view; end
+            if ~batchStartupOptionUsed, Simulink.sdi.view; end
         catch problem
             status.Text=problem.message;
         end
@@ -197,16 +197,17 @@ if ~isempty(files), refresh(); restoreSetup(); end
         cursors=[xline(loadAxes,0,'--','Tag','ReplayTime','HandleVisibility','off'), ...
             xline(rollAxes,0,'--','Tag','ReplayTime','HandleVisibility','off')];
         slider.Value=min(replayTime,stop); slider.Limits=[0 max(stop,eps)];
-        status.Text=strjoin(labels(labels~=""),"   |   ");
+        description=strjoin(labels(labels~=""),"   |   ");
         if stop>0, inspector.Enable='on'; end
         if all(~cellfun(@isempty,configs))
             for key=keys
                 first=configs{1}.p.(key); second=configs{2}.p.(key);
                 if first~=second
-                    status.Text=status.Text+sprintf('   %s %.4g → %.4g',key,first,second);
+                    description=description+compose("   %s %.4g → %.4g",key,first,second);
                 end
             end
         end
+        status.Text=description;
         frame();
     end
     function frame(varargin)

@@ -42,5 +42,15 @@ checks on ubuntu-latest without repository secrets. Separate workflows cover 24
 full-duration synthetic cases and closed-loop course comparison. MATLAB GUI and
 native assembly require licensed R2025b and the documented runner constraints.
 
+The official MATLAB Actions workflow runs R2025b Update 1 for the Lite and
+reduced Simulink checks. See the [MATLAB platform plan](docs/matlab-platform.md)
+for expanded batches, native port tests and local SATK use.
+
+```matlab
+saved = load(fullfile("examples","bump","replay-baseline.mat"),"r");
+runID = fs_sdi_run(saved.r,"Baseline Bump");
+Simulink.sdi.view
+```
+
 [Development plan](docs/AUTONOMOUS_RUNBOOK.md) · [Acceptance gates](docs/readiness-gates.md) ·
 [Execution status](docs/EXECUTION_STATUS.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

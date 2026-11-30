@@ -4,6 +4,11 @@
 
 Use public main and topic branches for checkpoints. The [readiness gates](readiness-gates.md) define evidence quality. Track independent workstreams in [execution status](EXECUTION_STATUS.md).
 
+Follow the [MATLAB adoption plan](matlab-platform.md) for standard tools,
+validation and execution. Run reduced MATLAB and Simulink checks on PRs.
+Run synthetic batches on official MATLAB Actions when local resources are
+scarce. Use licensed local MATLAB for SATK inspection and interactive checks.
+
 | Independent work | Acceptance | Integration dependency |
 |---|---|---|
 | Lite34 design runs | Eight scenarios × three profiles, independent balances, negative controls and history refinement | No native compile |
@@ -36,7 +41,7 @@ A generated `.slx` or standalone Multibody rig is a **partial milestone**. A sof
 5. For a direct executable startup failure (`File system inconsistency`): isolate a minimal guarded `matlab.exe -batch` job with environment, preference/temp/cache-path diagnostics and exit status. Prove direct startup before a Full test. Keep heavy local MATLAB Agent calls out of the hot path until process ownership is controlled.
 6. Test watchdog with one tiny real MATLAB job, including timeout/cleanup, and retain the passing Python Windows tests.
 7. Disable automatic Multibody Explorer on Full updates. This is already in `fs_build_detailed.m` on this branch; it is a **source-only change** pending a real R2025b check. Do not assume Explorer was the dominant cause of high RAM.
-8. Where supported by installed R2025b, use `sldiagnostics` compilation statistics to identify costly phases; consider `SimscapeCompileArtifactsDiskCache` only after confirming support and disk-space budget. `simscape.multibody.compileBlockDiagram` may be a useful independent compile probe, guarded by the same supervisor. Collect version-specific evidence first.
+8. Use R2025b `sldiagnostics` and the existing `compile(mechanism)` and `computeState` diagnostics for staged assembly. Consider a compile artifact cache after confirming release support and disk capacity. Use the bounded CI port fixture before qualifying hosted corner or Full runs.
 
 ## M0/M1: Full compilation diagnosis and system proof
 

@@ -1,0 +1,117 @@
+name: MATLAB R2025b verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Verification scope
+        required: true
+        default: smoke
+        type: choice
+        options: [smoke, lite-horizons, native-ports]
+
+permissions:
+  contents: read
+
+jobs:
+  lite:
+    if: github.event_name != 'workflow_dispatch' || inputs.scope == 'smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+      - uses: matlab-actions/run-tests@v3
+        with:
+          select-by-folder: tests/matlab/lite
+          test-results-junit: results/matlab-lite.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-Lite-tests
+          path: results/matlab-lite.xml
+          if-no-files-found: ignore
+
+  reduced-simulink:
+    if: github.event_name != 'workflow_dispatch' || inputs.scope == 'smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink Stateflow
+      - uses: matlab-actions/run-tests@v3
+        with:
+          select-by-folder: tests/matlab/simulink
+          test-results-junit: results/matlab-simulink.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-reduced-Simulink-tests
+          path: results/matlab-simulink.xml
+          if-no-files-found: ignore
+
+  lite-horizons:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'lite-horizons'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [Baseline, Detailed, Comparison]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+      - uses: matlab-actions/run-command@v3
+        with:
+          command: >-
+            report=fs_lite_project("${{ matrix.profile }}",struct('SaveTraces',true));
+            assert(height(report.status)==8 && all(report.status.Status=="SIMULATED_FULL_HORIZON"));
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-Lite-${{ matrix.profile }}-horizons
+          path: results/lite/*.csv
+          if-no-files-found: ignore
+
+  native-ports:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'native-ports'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink Simscape Simscape_Multibody
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 12
+        with:
+          command: >-
+            addpath('tools');
+            verify_gate_b2_ports(false,"results/native-port-unit.log");
+            verify_gate_b2_ports(true,"results/native-port-subsystem.log");
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-native-port-tests
+          path: results/native-port-*.log
+          if-no-files-found: ignore

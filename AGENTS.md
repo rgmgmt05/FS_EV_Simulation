@@ -19,6 +19,10 @@ docs/readiness-gates.md and docs/EXECUTION_STATUS.md before changing a subsystem
 - Commit reproducible, synthetic examples and public-safe summaries. Keep real
   vehicle files, raw runner outputs containing local paths, and equipment/affiliation
   details outside this repository. Apply THIRD_PARTY_NOTICES.md to derived data.
-- Use standard GitHub-hosted runners for portable PR checks and the independent
-  full-horizon and course runs. Preserve reproducibility when working from a shallow
-  checkout.
+- Use the installed R2025b products and Simulink Agentic Toolkit for model
+  inspection, isolated diagnosis and GUI workflows. Check release and license
+  availability. Compare standard features with existing behavior before replacement.
+- Use official MATLAB Actions on standard GitHub-hosted runners for MATLAB
+  verification and resource-heavy synthetic batches. Keep Octave and Python
+  checks for independent portable evidence. Apply the local Windows resource
+  limits and qualify hosted resource limits before Full runs.

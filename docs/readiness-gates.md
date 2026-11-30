@@ -106,5 +106,6 @@ For each gate save an independently reproducible `results/` evidence package:
 - model/block/port graph and native solver reports;
 - checks passed/failed/not run and reasons.
 
-Keep the historical working main branch intact until a candidate branch passes
-the relevant gates in the local MATLAB installation.
+Keep public main at the verified revision until the candidate passes the
+relevant checks in licensed R2025b. Use the local installation within the
+Windows limits or the corresponding MathWorks Actions workflow.

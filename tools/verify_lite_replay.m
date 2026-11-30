@@ -17,6 +17,7 @@ rollAxes=findall(fig,'Tag','ReplayRollAxes');
 assert(isscalar(scene) && isscalar(valueAxes) && isscalar(rollAxes), ...
     'Expected synchronized scene and two time plots');
 slider=findall(fig,'Type','uislider');
+assert(numel(slider.MajorTicks)==6,'Replay timeline needs six evenly spaced labels');
 slider.Value=1.5;
 slider.ValueChangedFcn(slider,[]);
 drawnow;

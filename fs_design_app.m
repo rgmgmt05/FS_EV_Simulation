@@ -27,6 +27,7 @@ parameter=uidropdown(bar,'Items',names,'ItemsData',cellstr(keys),'ValueChangedFc
 value=uieditfield(bar,'numeric','Value',defaults.springF,'Limits',[0 Inf], ...
     'ValueChangedFcn',@editParameter,'Tooltip','Provisional design parameter');
 buttons=uigridlayout(layout,[1 9]); buttons.Layout.Column=[1 2];
+buttons.ColumnWidth=[repmat({'1x'},1,8),{170}];
 uibutton(buttons,'Text','Run Lite34','ButtonPushedFcn',@simulate);
 uibutton(buttons,'Text','Load run','ButtonPushedFcn',@loadRun);
 uibutton(buttons,'Text','Save run','ButtonPushedFcn',@saveRun);
@@ -41,8 +42,9 @@ signal=uidropdown(buttons,'Tag','ReplaySignal','Items', ...
     'FL damper travel','Pack SOC','Pack terminal energy'}, ...
     'ValueChangedFcn',@(~,~)refresh());
 scene=uiaxes(layout,'Tag','ReplayScene'); scene.Layout.Column=[1 2];
+xlabel(scene,'X (m)'); ylabel(scene,'Y (m)'); zlabel(scene,'Z (m)');
 loadAxes=uiaxes(layout,'Tag','ReplayValueAxes'); rollAxes=uiaxes(layout,'Tag','ReplayRollAxes');
-slider=uislider(layout,'Limits',[0 1],'ValueChangedFcn',@frame);
+slider=uislider(layout,'Limits',[0 1],'MinorTicks',[],'ValueChangedFcn',@frame);
 slider.Layout.Column=[1 2];
 status=uilabel(layout,'Text','Select A or B. Saved runs can be replayed without simulation.');
 status.Layout.Column=[1 2];
@@ -198,7 +200,10 @@ if ~isempty(files), refresh(); restoreSetup(); end
             xline(rollAxes,0,'--','Tag','ReplayTime','HandleVisibility','off')];
         slider.Value=min(replayTime,stop); slider.Limits=[0 max(stop,eps)];
         description=strjoin(labels(labels~=""),"   |   ");
-        if stop>0, inspector.Enable='on'; end
+        if stop>0
+            slider.MajorTicks=linspace(0,stop,6);
+            inspector.Enable='on';
+        end
         if all(~cellfun(@isempty,configs))
             for key=keys
                 first=configs{1}.p.(key); second=configs{2}.p.(key);

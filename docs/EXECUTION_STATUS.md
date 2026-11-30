@@ -23,12 +23,24 @@ direct Multibody compiler rejected the open transform ports reserved for
 downstream Simulink sensors and force blocks. The standalone assembly now
 queries the mechanical frames directly and emits those ports only for diagram generation.
 
+The [bounded assembly and travel check](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46535666558)
+passed the chassis, front-left and rear-left partitions. Each chassis started
+at the synthetic 0.285184 m height target. The nominal hub location errors
+were below 1 mm. The largest damper stroke difference from Lite K&C across
+the four compression and rebound cases was 0.56 micrometers. The peak
+new cgroup charge was 394 MiB, with no out-of-memory events.
+
+The [hosted R2025b design replay](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46535978841)
+ran and saved two synthetic Bump setups, replayed both at 1.50 s, compared the
+damper trace with the saved run and verified two reusable Data Inspector
+imports. Its artifact contains a screenshot of the app.
+
 | Scope | Public evidence and remaining gates |
 | --- | --- |
 | Lite34 solver, component profile selection and sampled route control | Implemented and simulated across eight scenarios and three profiles in MATLAB and Octave. |
 | Table lookup optimization | Compared with the prior interpolation in a clean checkout. See the per-history errors and fixture timings above. |
-| Design UI and replay | A/B setup editing, synchronized 3D replay, damper travel, SOC, terminal energy and Data Inspector import are implemented. The hosted display fixture uses the synthetic Bump runs. |
-| Native Full | Generator and guarded stages available. Isolated port checks passed. The staged native assembly workflow checks the chassis and separate front and rear corners. Full diagram compilation, coupled transient and cross-fidelity verification are pending. |
+| Design UI and replay | A/B setup editing, synchronized 3D replay, damper travel, SOC, terminal energy and Data Inspector import are implemented. The R2025b display fixture passed with the synthetic Bump runs. |
+| Native Full | Isolated port checks and initial chassis and single-corner assembly passed. Single-corner damper travel agreed with the Lite K&C lookup. Paired-corner and Full diagram compilation, coupled transients and dynamic cross-fidelity verification are pending. |
 | Event assessment | 75 m, directed-gate skidpad and ASE simulator lap scoring implemented. The [course comparison](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509102) passed. Surveyed boundaries, cone eligibility, actual autocross and competition endurance remain open. |
 | Measurement validation | BLOCKED_DATA. Public examples use synthetic data. |
 

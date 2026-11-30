@@ -21,7 +21,7 @@ verifyEqual(testCase,r.driveTorques(:,1:2),zeros(numel(r.time),2),'AbsTol',1e-12
 id=fs_sdi_run(r,"Reduced Simulink | 75 m");
 testCase.addTeardown(@() Simulink.sdi.deleteRun(id));
 run=Simulink.sdi.getRun(id);
-verifyEqual(testCase,run.SignalCount,10);
+verifyEqual(testCase,double(run.SignalCount),10);
 end
 
 function testImportLiteReplay(testCase)
@@ -29,7 +29,7 @@ d=load(fullfile(testCase.TestData.Root,'examples','bump','replay-baseline.mat'),
 id=fs_sdi_run(d.r,"Lite | saved Bump");
 testCase.addTeardown(@() Simulink.sdi.deleteRun(id));
 run=Simulink.sdi.getRun(id);
-verifyEqual(testCase,run.SignalCount,10);
+verifyEqual(testCase,double(run.SignalCount),10);
 signal=getSignalByIndex(run,1);
 verifyEqual(testCase,signal.Values.Time(:),d.r.time(:));
 verifyEqual(testCase,signal.Values.Data(:),d.r.vehicle(:,1));

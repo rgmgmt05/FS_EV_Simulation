@@ -11,7 +11,12 @@ The first [official MATLAB Actions run](https://github.com/rgmgmt05/FS_EV_Simula
 installed R2025b Update 1 and launched the test runner. The tests initially
 failed to resolve project functions. The test fixture now adds the source
 root and the portable full-duration check uses syntax valid in both engines.
-MATLAB and reduced Simulink runtime acceptance requires the rerun.
+The [follow-up MATLAB run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46406742930)
+passed all three Lite tests. The reduced Simulink job generated and simulated
+the 75 m benchmark and imported both result formats to Data Inspector. The
+two equality assertions expected double counts and R2025b returned int32.
+The assertions now compare the numeric counts, and the final rerun will
+establish acceptance.
 
 | Scope | Status for the public starting snapshot |
 | --- | --- |

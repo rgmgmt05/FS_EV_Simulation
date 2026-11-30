@@ -4,9 +4,10 @@ if nargin==0, files=strings(0); end
 files=string(files);
 assert(numel(files)<=2 && all(isfile(files(:))),'Expected up to two existing MAT files.');
 root=fileparts(mfilename('fullpath'));
-scenarios=readtable(fullfile(root,'config','scenarios.csv'),'TextType','string');
-profiles=readtable(fullfile(root,'config','profiles.csv'),'TextType','string');
-params=readtable(fullfile(root,'config','parameters.csv'),'TextType','string');
+scenarios=readtable(fullfile(root,'config','scenarios.csv'),'Delimiter',',','TextType','string');
+profiles=readtable(fullfile(root,'config','profiles.csv'),'Delimiter',',','TextType','string');
+baseline=fs_config("Baseline","Bump");
+defaults=baseline.p;
 fig=uifigure('Name','FS EV | Lite34 design comparison','Position',[80 80 1160 740]);
 layout=uigridlayout(fig,[6 2]);
 layout.RowHeight={40,40,'2x','1x',36,26};
@@ -21,10 +22,7 @@ scenario=uidropdown(bar,'Items',cellstr(scenarios.name),'Value','Bump');
 keys=["springF","springR","gearRatio","chainRatio","lsdVisc","lsdPre","lsdTBR"];
 names={'Front spring (N/m)','Rear spring (N/m)','Reduction gear ratio','Chain ratio', ...
     'LSD viscous (N m s/rad)','LSD preload (N m)','LSD torque bias ratio'};
-defaults=struct(); overrides=struct();
-for parameterName=keys
-    defaults.(parameterName)=params.value(params.name==parameterName);
-end
+overrides=struct();
 parameter=uidropdown(bar,'Items',names,'ItemsData',cellstr(keys),'ValueChangedFcn',@showParameter);
 value=uieditfield(bar,'numeric','Value',defaults.springF,'Limits',[0 Inf], ...
     'ValueChangedFcn',@editParameter,'Tooltip','Provisional design parameter');

@@ -17,6 +17,12 @@ The [native port job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/
 passed unit checks and simulated the isolated native subsystem. MATLAB jobs
 now select Ubuntu 24.04 explicitly to match the R2025b support matrix.
 
+The first [hosted assembly run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46533745593)
+admitted and constructed all three partitions under the memory cap. The
+direct Multibody compiler rejected the open transform ports reserved for
+downstream Simulink sensors and force blocks. The standalone assembly now
+queries the mechanical frames directly and emits those ports only for diagram generation.
+
 | Scope | Public evidence and remaining gates |
 | --- | --- |
 | Lite34 solver, component profile selection and sampled route control | Implemented and simulated across eight scenarios and three profiles in MATLAB and Octave. |

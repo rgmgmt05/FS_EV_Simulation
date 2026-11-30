@@ -41,7 +41,7 @@ A generated `.slx` or standalone Multibody rig is a **partial milestone**. A sof
 5. For a direct executable startup failure (`File system inconsistency`): isolate a minimal guarded `matlab.exe -batch` job with environment, preference/temp/cache-path diagnostics and exit status. Prove direct startup before a Full test. Keep heavy local MATLAB Agent calls out of the hot path until process ownership is controlled.
 6. Test watchdog with one tiny real MATLAB job, including timeout/cleanup, and retain the passing Python Windows tests.
 7. Disable automatic Multibody Explorer on Full updates. This is already in `fs_build_detailed.m` on this branch; it is a **source-only change** pending a real R2025b check. Do not assume Explorer was the dominant cause of high RAM.
-8. Use R2025b `sldiagnostics` and the existing `compile(mechanism)` and `computeState` diagnostics for staged assembly. Consider a compile artifact cache after confirming release support and disk capacity. Use the bounded CI port fixture before qualifying hosted corner or Full runs.
+8. Use R2025b `sldiagnostics` for generated diagrams and `compile(mechanism)` and `computeState` for staged assembly. The hosted `native-assembly` workflow proceeds from the isolated port fixture to the chassis and separate front and rear corners. Qualify these partitions under the hosted memory cap before expanding the scope.
 
 ## M0/M1: Full compilation diagnosis and system proof
 

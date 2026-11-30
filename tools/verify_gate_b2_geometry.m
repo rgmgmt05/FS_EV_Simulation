@@ -23,7 +23,7 @@ switch scope
 end
 model="FS_GateB2_"+replace(scope,"-","_");
 assert(~bdIsLoaded(model),'Close the existing %s diagnostic model.',model);
-cleanup=onCleanup(@() closeGenerated(model)); %#ok<NASGU>
+cleanup=onCleanup(@() closeGenerated(model));
 logFile=fullfile(folder,'geometry-stages.log');
 phase="configure-fixture";
 record("START");

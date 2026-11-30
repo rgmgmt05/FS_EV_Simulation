@@ -1,6 +1,6 @@
 function [mb,op] = multibody(model,c,activeCorners)
 % One moving six-DOF chassis and four spatial pushrod mechanisms by default.
-% An empty model name returns the same mechanism for native assembly checks.
+% An empty model name returns the mechanical network for native assembly.
 arguments
     model (1,1) string
     c (1,1) struct
@@ -13,6 +13,7 @@ active=reshape(find(ismember(corners,activeCorners)),1,[]);
 % A chassis-only or rear-only fixture has no front steering mechanism.
 % The four-corner Full topology is unchanged when front corners exist.
 hasFront=any(active<=2);
+emitDiagramPorts=model~="";
 import simscape.multibody.*
 p=c.p;
 mb=Multibody;
@@ -59,7 +60,9 @@ if hasFront
     addComponent(mb,"Steering_Rack",rack);
     joint(mb,"Rack_Prismatic",PrismaticJoint,"Chassis/RackGuide","Steering_Rack/Guide");
 end
-probe(mb,"Chassis_Probe","Chassis/CG");
+if emitDiagramPorts
+    probe(mb,"Chassis_Probe","Chassis/CG");
+end
 
 for i=active
     isFront=i<=2;
@@ -68,7 +71,7 @@ for i=active
     else
         unsprung=p.muR; tieBase="Chassis/";
     end
-    addCorner(mb,corners(i),points{i},unsprung,p.rigSolidSize,tieBase,c.native);
+    addCorner(mb,corners(i),points{i},unsprung,p.rigSolidSize,tieBase,c.native,emitDiagramPorts);
 end
 op=simscape.op.OperatingPoint;
 compression=p.mass*p.g/(4*p.tireK);
@@ -92,7 +95,7 @@ if model~=""
 end
 end
 
-function addCorner(mb,tag,h,mass,sizeM,tieBase,native)
+function addCorner(mb,tag,h,mass,sizeM,tieBase,native,emitDiagramPorts)
 import simscape.multibody.*
 lo=point(h,"lower_front"); up=point(h,"upper_front");
 al=lo-point(h,"lower_rear"); au=up-point(h,"upper_rear");
@@ -129,9 +132,12 @@ rod(mb,tag+"_Tie_Rod",point(h,"tierod_inner"),point(h,"tierod_outer"), ...
     tieBase+tag+"_Tie",tag+"_Upright/Tie",native.rodMassFraction*mass,sizeM);
 rod(mb,tag+"_Pushrod",lpush,rpush,tag+"_Lower_Wishbone/Push",tag+"_Rocker/Push", ...
     native.rodMassFraction*mass,sizeM);
-probe(mb,tag+"_Hub_Probe",tag+"_Upright/Hub");
-probe(mb,tag+"_Spring_Anchor","Chassis/"+tag+"_Spring");
-probe(mb,tag+"_Damper_Probe",tag+"_Rocker/Damper");
+if emitDiagramPorts
+    % Full connects these ports when it adds force and measurement blocks.
+    probe(mb,tag+"_Hub_Probe",tag+"_Upright/Hub");
+    probe(mb,tag+"_Spring_Anchor","Chassis/"+tag+"_Spring");
+    probe(mb,tag+"_Damper_Probe",tag+"_Rocker/Damper");
+end
 end
 
 function addMass(body,mass,center,sizeM)

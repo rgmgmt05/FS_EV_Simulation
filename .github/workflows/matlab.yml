@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, native-ports]
+        options: [smoke, lite-horizons, native-ports, native-assembly, design-ui]
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ permissions:
 jobs:
   lite:
     if: github.event_name != 'workflow_dispatch' || inputs.scope == 'smoke'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
 
   reduced-simulink:
     if: github.event_name != 'workflow_dispatch' || inputs.scope == 'smoke'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +65,7 @@ jobs:
 
   lite-horizons:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'lite-horizons'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -92,7 +92,7 @@ jobs:
 
   native-ports:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'native-ports'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -114,4 +114,87 @@ jobs:
         with:
           name: MATLAB-native-port-tests
           path: results/native-port-*.log
+          if-no-files-found: ignore
+
+  native-assembly:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'native-assembly'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: [chassis, front-left, rear-left]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink Simscape Simscape_Multibody
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 15
+        with:
+          command: >-
+            addpath('tools');
+            [code,message]=system(sprintf('bash tools/bound_native_ci.sh %d',feature('getpid')));
+            assert(code==0,'Native resource admission failed: %s',message);
+            disp(message);
+            verify_gate_b2_geometry("results/native-assembly","${{ matrix.partition }}",true);
+      - name: Save resource accounting
+        if: always()
+        run: |
+          group=/sys/fs/cgroup/fs-ev-native-fixture
+          if [[ -d "$group" ]]; then
+            mkdir -p results/native-assembly
+            for name in memory.peak memory.events; do
+              echo "$name"
+              cat "$group/$name"
+            done | tee results/native-assembly/resource-end.log
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-native-${{ matrix.partition }}-assembly
+          path: results/native-assembly/
+          if-no-files-found: ignore
+
+  design-ui:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink
+      - name: Start isolated virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb x11-utils
+          Xvfb :99 -screen 0 1440x900x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          for attempt in {1..15}; do
+            if xdpyinfo -display :99 >/dev/null 2>&1; then
+              echo 'DISPLAY=:99' >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/xvfb.log"
+          exit 1
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 10
+        with:
+          command: >-
+            addpath('tools');
+            mkdir("results/design-ui");
+            verify_lite_replay("results/design-ui");
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-Lite-design-replay
+          path: results/design-ui/*.png
           if-no-files-found: ignore

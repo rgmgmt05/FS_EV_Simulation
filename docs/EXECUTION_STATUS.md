@@ -7,24 +7,23 @@ short fixture ran in 6.70 s instead of 38.13 s for Detailed and 7.42 s
 instead of 46.95 s for Comparison on that runner. These times apply to
 that fixture. The full-duration runs have separate acceptance.
 
-The first [official MATLAB Actions run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46404288752)
-installed R2025b Update 1 and launched the test runner. The tests initially
-failed to resolve project functions. The test fixture now adds the source
-root and the portable full-duration check uses syntax valid in both engines.
-The [follow-up MATLAB run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46406742930)
-passed all three Lite tests. The reduced Simulink job generated and simulated
-the 75 m benchmark and imported both result formats to Data Inspector. The
-two equality assertions expected double counts and R2025b returned int32.
-The assertions now compare the numeric counts, and the final rerun will
-establish acceptance.
+On public main at `0816d70`, the
+[MATLAB and reduced Simulink checks](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46409459984)
+passed all five tests in R2025b Update 1, including the 75 m benchmark and
+both Data Inspector result imports. All 24 full-duration Lite conditions
+completed in [MATLAB](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46409460700)
+and [Octave](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46409460069).
+The [native port job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46409468166)
+passed unit checks and simulated the isolated native subsystem. MATLAB jobs
+now select Ubuntu 24.04 explicitly to match the R2025b support matrix.
 
-| Scope | Status for the public starting snapshot |
+| Scope | Public evidence and remaining gates |
 | --- | --- |
-| Lite34 solver, component profile selection and sampled route control | Implemented. Prior synthetic Octave evidence covered all eight Baseline horizons, the 75 m run, the geometric skidpad and one timing-gate lap of the ASE simulator course. Repeat in public CI. |
-| Table lookup optimization | Implemented. The fixture in the integrated workflow compares against the previous interpolation in a clean checkout. Runtime equivalence and all 24 horizons are pending. |
-| Design UI and replay | Implemented. Two synthetic Bump MAT files are included. Licensed R2025b GUI acceptance is pending. |
-| Native Full | Generator and guarded stages available. A prior Full generation and isolated port checks ran. Full diagram compilation, transient and cross-fidelity verification are pending. |
-| Event assessment | 75 m, directed-gate skidpad and ASE simulator lap scoring implemented. Surveyed boundaries, cone eligibility, actual autocross and competition endurance remain open. |
+| Lite34 solver, component profile selection and sampled route control | Implemented and simulated across eight scenarios and three profiles in MATLAB and Octave. |
+| Table lookup optimization | Compared with the prior interpolation in a clean checkout. See the per-history errors and fixture timings above. |
+| Design UI and replay | A/B setup editing, synchronized 3D replay, damper travel, SOC, terminal energy and Data Inspector import are implemented. The hosted display fixture uses the synthetic Bump runs. |
+| Native Full | Generator and guarded stages available. Isolated port checks passed. The staged native assembly workflow checks the chassis and separate front and rear corners. Full diagram compilation, coupled transient and cross-fidelity verification are pending. |
+| Event assessment | 75 m, directed-gate skidpad and ASE simulator lap scoring implemented. The [course comparison](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509102) passed. Surveyed boundaries, cone eligibility, actual autocross and competition endurance remain open. |
 | Measurement validation | BLOCKED_DATA. Public examples use synthetic data. |
 
 The public workflows use the clean checkout and local fixtures. Record new evidence

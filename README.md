@@ -15,7 +15,9 @@ double-wishbone pushrod suspension at all four wheels.
 | Portable source, scoring and runtime-policy checks | python -B tools/run_offline_checks.py |
 
 Open the [saved Bump comparison](examples/bump/README.md) using MATLAB to replay
-two setups without simulating. See [Lite34 usage](docs/lite-vehicle.md) for setup
+two setups without simulating. Select damper travel, pack state of charge or
+terminal energy in the plot. Use **Open in SDI** to open loaded runs in
+Simulation Data Inspector when Simulink is available. See [Lite34 usage](docs/lite-vehicle.md) for setup
 overrides, interfaces and replay. For a neutral-source checkout, FS_EV.slx is
 generated on first use of fs_run or fs_select, or explicitly with fs_build.
 Create the other models using fs_driveline, fs_multibody and the guarded Full
@@ -42,9 +44,9 @@ checks on ubuntu-latest without repository secrets. Separate workflows cover 24
 full-duration synthetic cases and closed-loop course comparison. MATLAB GUI and
 native assembly require licensed R2025b and the documented runner constraints.
 
-The official MATLAB Actions workflow runs R2025b Update 1 for the Lite and
+The official MATLAB Actions workflow runs R2025b Update 1 on Ubuntu 24.04 for the Lite and
 reduced Simulink checks. See the [MATLAB platform plan](docs/matlab-platform.md)
-for expanded batches, native port tests and local SATK use.
+for expanded batches, design replay, native assembly and local SATK use.
 
 ```matlab
 saved = load(fullfile("examples","bump","replay-baseline.mat"),"r");

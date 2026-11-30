@@ -62,6 +62,12 @@ try
         assert(isfinite(height) && abs(height-target)<tolerance, ...
             'fsd:NativeAssemblyHeightMismatch','Native chassis height %g m misses target %g m.',height,target);
         record("PASS");
+        if ~isempty(corners)
+            phase="check-hub-geometry";
+            record("START");
+            checkHubs(compiled,state,c,corners,folder);
+            record("PASS");
+        end
         return
     end
     phase="generate-diagram";
@@ -87,6 +93,38 @@ end
         writelines(line,logFile,'WriteMode','append');
         fprintf('%s\n',line);
     end
+end
+
+function checkHubs(compiled,state,c,corners,folder)
+points=readtable(fullfile(c.root,"config","hardpoints.csv"),'TextType','string');
+hubs=points(points.point=="hub",:);
+expected=zeros(numel(corners),3);
+measured=expected;
+p=c.p;
+for i=1:numel(corners)
+    corner=corners(i);
+    if startsWith(corner,"F")
+        axle="Front";
+        axleX=p.a;
+    else
+        axle="Rear";
+        axleX=-p.b;
+    end
+    hub=hubs(hubs.axle==axle,:);
+    side=1-2*double(endsWith(corner,"R"));
+    expected(i,:)=[axleX+hub.x_m,side*hub.y_m,p.radius-p.h+hub.z_m];
+    pose=transformation(compiled,"Chassis/CG",corner+"_Upright/Hub",state);
+    measured(i,:)=value(transformPoint(pose,simscape.Value(zeros(3,1),"m")),"m").';
+end
+error_m=vecnorm(measured-expected,2,2);
+tolerance_m=repmat(0.001,numel(corners),1);
+report=table(corners(:),expected(:,1),expected(:,2),expected(:,3), ...
+    measured(:,1),measured(:,2),measured(:,3),error_m,tolerance_m, ...
+    'VariableNames',{'Corner','NominalX_m','NominalY_m','NominalZ_m', ...
+    'X_m','Y_m','Z_m','Error_m','Tolerance_m'});
+writetable(report,fullfile(folder,'hub-geometry.csv'));
+assert(all(error_m<tolerance_m),'fsd:NativeHubGeometryMismatch', ...
+    'Assembled hubs differ from the nominal hardpoints by up to %g m.',max(error_m));
 end
 
 function closeGenerated(model)

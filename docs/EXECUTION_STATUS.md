@@ -1,5 +1,18 @@
 # Execution status
 
+The first [public Octave regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509239)
+passed. The table lookup fixture differed from the reference by at most
+4.10e-12 in the logged history and 7.28e-12 in the motor cases. The same
+short fixture ran in 6.70 s instead of 38.13 s for Detailed and 7.42 s
+instead of 46.95 s for Comparison on that runner. These times apply to
+that fixture. The full-duration runs have separate acceptance.
+
+The first [official MATLAB Actions run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46404288752)
+installed R2025b Update 1 and launched the test runner. The tests initially
+failed to resolve project functions. The test fixture now adds the source
+root and the portable full-duration check uses syntax valid in both engines.
+MATLAB and reduced Simulink runtime acceptance requires the rerun.
+
 | Scope | Status for the public starting snapshot |
 | --- | --- |
 | Lite34 solver, component profile selection and sampled route control | Implemented. Prior synthetic Octave evidence covered all eight Baseline horizons, the 75 m run, the geometric skidpad and one timing-gate lap of the ASE simulator course. Repeat in public CI. |

@@ -2,6 +2,12 @@ function tests = testReducedSimulink()
 tests=functiontests(localfunctions);
 end
 
+function setupOnce(testCase)
+root=fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+testCase.applyFixture(matlab.unittest.fixtures.PathFixture(root));
+testCase.TestData.Root=root;
+end
+
 function testBuildRunAndImport(testCase)
 model=fs_build("Baseline");
 testCase.addTeardown(@() close_system(model,0));
@@ -19,8 +25,7 @@ verifyEqual(testCase,run.SignalCount,10);
 end
 
 function testImportLiteReplay(testCase)
-root=fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-d=load(fullfile(root,'examples','bump','replay-baseline.mat'),'r');
+d=load(fullfile(testCase.TestData.Root,'examples','bump','replay-baseline.mat'),'r');
 id=fs_sdi_run(d.r,"Lite | saved Bump");
 testCase.addTeardown(@() Simulink.sdi.deleteRun(id));
 run=Simulink.sdi.getRun(id);

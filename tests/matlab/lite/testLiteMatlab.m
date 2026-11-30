@@ -2,6 +2,11 @@ function tests = testLiteMatlab()
 tests=functiontests(localfunctions);
 end
 
+function setupOnce(testCase)
+root=fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+testCase.applyFixture(matlab.unittest.fixtures.PathFixture(root));
+end
+
 function testEventDefinitions(testCase)
 verifyTrue(testCase,fs_test_metrics());
 end

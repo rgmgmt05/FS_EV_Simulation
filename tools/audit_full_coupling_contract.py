@@ -34,9 +34,10 @@ CONTRACTS = {
         ],
         "+fsd/multibody.m": [
             'joint(mb,"Chassis_6DOF",SixDofJoint,"World/W","Chassis/CG")',
-            'probe(mb,"Chassis_Probe","Chassis/CG")',
+            'emitDiagramPorts=model~=""',
+            'if emitDiagramPorts\n    probe(mb,"Chassis_Probe","Chassis/CG")',
             'for i=active',
-            'addCorner(mb,corners(i),points{i},unsprung,p.rigSolidSize,tieBase,c.native)',
+            'addCorner(mb,corners(i),points{i},unsprung,p.rigSolidSize,tieBase,c.native,emitDiagramPorts)',
         ],
     },
     "motion_observation": {
@@ -97,6 +98,7 @@ CONTRACTS = {
             'joint(mb,tag+"_Upper_Ball",SphericalJoint',
             'rod(mb,tag+"_Tie_Rod"',
             'rod(mb,tag+"_Pushrod"',
+            'if emitDiagramPorts\n    probe(mb,tag+"_Hub_Probe"',
             'probe(mb,tag+"_Spring_Anchor"',
             'probe(mb,tag+"_Damper_Probe"',
         ],

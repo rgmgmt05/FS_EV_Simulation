@@ -53,6 +53,12 @@ class FullCouplingTests(unittest.TestCase):
                            'joint(mb,"Chassis_6DOF",WeldJoint')
         self.assertEqual(report["status"],"FAIL")
 
+    def test_diagram_measurement_ports_omitted_detected(self):
+        report=self.mutate("+fsd/multibody.m",
+                           'emitDiagramPorts=model~=""',
+                           'emitDiagramPorts=model==""')
+        self.assertEqual(report["status"],"FAIL")
+
     def test_body_integrator_duplicate_state_owner_detected(self):
         report=self.mutate("fs_build_detailed.m",
                            'rates=["Front_Spin/1","Battery/1"]',

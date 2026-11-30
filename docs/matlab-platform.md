@@ -29,9 +29,12 @@ process to a Linux cgroup with swap disabled and caps its new memory charges
 at 4 GiB minus startup resident memory. It requires 6 GiB of available memory
 before assembly and records resource accounting. Multibody assembles the model
 and computes hub frame positions for comparison with the synthetic hardpoints
-using a 1 mm nominal geometry tolerance. Qualify the hosted partitions before
-attempting Full. Keep the Windows watchdog for local runs. Octave and Python
-remain independent portable checks.
+using a 1 mm nominal geometry tolerance. Move each assembled lower arm by
+2 degrees in compression and rebound. Compare Multibody damper stroke with
+the Lite K&C lookup at the measured hub travel, using a 0.05 mm tolerance for
+this local sweep. Qualify the hosted partitions before attempting Full.
+Keep the Windows watchdog for local runs. Octave and Python remain independent
+portable checks.
 
 [SimulationInput and sim](https://www.mathworks.com/help/simulink/slref/sim.html) ·
 [Simulation Data Inspector](https://www.mathworks.com/help/simulink/inspect-and-analyze-simulation-results.html) ·

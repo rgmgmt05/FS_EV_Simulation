@@ -67,6 +67,10 @@ try
             record("START");
             checkHubs(compiled,state,c,corners,folder);
             record("PASS");
+            phase="compare-kinematics";
+            record("START");
+            checkSuspensionTravel(compiled,targets,state,c,corners,folder);
+            record("PASS");
         end
         return
     end
@@ -113,8 +117,7 @@ for i=1:numel(corners)
     hub=hubs(hubs.axle==axle,:);
     side=1-2*double(endsWith(corner,"R"));
     expected(i,:)=[axleX+hub.x_m,side*hub.y_m,p.radius-p.h+hub.z_m];
-    pose=transformation(compiled,"Chassis/CG",corner+"_Upright/Hub",state);
-    measured(i,:)=value(transformPoint(pose,simscape.Value(zeros(3,1),"m")),"m").';
+    measured(i,:)=frameOrigin(compiled,state,"Chassis/CG",corner+"_Upright/Hub").';
 end
 error_m=vecnorm(measured-expected,2,2);
 tolerance_m=repmat(0.001,numel(corners),1);
@@ -125,6 +128,57 @@ report=table(corners(:),expected(:,1),expected(:,2),expected(:,3), ...
 writetable(report,fullfile(folder,'hub-geometry.csv'));
 assert(all(error_m<tolerance_m),'fsd:NativeHubGeometryMismatch', ...
     'Assembled hubs differ from the nominal hardpoints by up to %g m.',max(error_m));
+end
+
+function checkSuspensionTravel(compiled,targets,nominal,c,corners,folder)
+if any(startsWith(corners,"F"))
+    rack=jointPrimitivePosition(compiled,"Rack_Prismatic/Pz",nominal);
+    targets("Rack_Prismatic/Pz/p")=simscape.op.Target(rack,"High");
+end
+requested_deg=[-2 2];
+report=table('Size',[numel(corners)*numel(requested_deg) 6], ...
+    'VariableTypes',{'string','double','double','double','double','double'}, ...
+    'VariableNames',{'Corner','LowerHingeStep_deg','HubTravel_m','NativeStroke_m','LiteKNCStroke_m','Error_m'});
+row=0;
+for corner=corners
+    hinge=corner+"_Lower_Hinge/Rz";
+    neutralAngle=value(jointPrimitivePosition(compiled,hinge,nominal),"rad");
+    hub=corner+"_Upright/Hub";
+    spring="Chassis/"+corner+"_Spring";
+    rocker=corner+"_Rocker/Damper";
+    neutralHub=frameOrigin(compiled,nominal,"Chassis/CG",hub);
+    neutralLength=norm(frameOrigin(compiled,nominal,spring,rocker));
+    side=1-2*double(endsWith(corner,"R"));
+    strokeColumn=4+4*double(startsWith(corner,"R"));
+    for step=requested_deg
+        target=neutralAngle+deg2rad(side*step);
+        targets(hinge+"/q")=simscape.op.Target(target,"rad","High");
+        moved=computeState(compiled,targets);
+        assert(moved.Status==simscape.multibody.StateStatus.Valid, ...
+            'fsd:InvalidTravelState','Native corner %s cannot assemble at %g deg from nominal.',corner,step);
+        actual=value(jointPrimitivePosition(compiled,hinge,moved),"rad");
+        assert(abs(actual-target)<1e-6,'fsd:NativeTravelTargetMiss', ...
+            'Native corner %s did not meet the lower hinge target of %g rad.',corner,target);
+        hubPosition=frameOrigin(compiled,moved,"Chassis/CG",hub);
+        travel=hubPosition(3)-neutralHub(3);
+        stroke=neutralLength-norm(frameOrigin(compiled,moved,spring,rocker));
+        expected=interp1(c.knc(:,1),c.knc(:,strokeColumn),travel);
+        row=row+1;
+        report(row,:)={corner,step,travel,stroke,expected,abs(stroke-expected)};
+    end
+    targets(hinge+"/q")=simscape.op.Target(neutralAngle,"rad","Low");
+end
+writetable(report,fullfile(folder,'suspension-travel.csv'));
+assert(all(report.HubTravel_m.*report.LowerHingeStep_deg>0) && ...
+    all(report.NativeStroke_m.*report.HubTravel_m>0), ...
+    'fsd:IncorrectNativeTravelSign','Native hub and damper travel do not agree with the commanded motion.');
+assert(all(report.Error_m<5e-5),'fsd:NativeLiteStrokeMismatch', ...
+    'Native and Lite K&C damper strokes differ by up to %g m.',max(report.Error_m));
+end
+
+function point=frameOrigin(compiled,state,base,follower)
+pose=transformation(compiled,base,follower,state);
+point=value(transformPoint(pose,simscape.Value(zeros(3,1),"m")),"m");
 end
 
 function closeGenerated(model)

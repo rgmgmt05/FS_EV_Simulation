@@ -110,19 +110,7 @@ add_block('built-in/Subsystem',target,'Position',[position position+[154 height]
 path=[target '/Equations'];
 add_block('simulink/User-Defined Functions/MATLAB Function',path,'Position',[180 52 345 58+height]);
 chart=find(sfroot,'-isa','Stateflow.EMChart','Path',path);
-source=fileread(fullfile(c.root,'kernels',[kernel '.m']));
-if contains(source,'fs_lookup_interval(')
-    lookup=fileread(fullfile(c.root,'kernels','fs_lookup_interval.m'));
-    source=[source newline lookup];
-end
-[~,~,tokens]=regexp(source,'\<p\.([a-zA-Z]\w*)','start','end','tokens');
-for i=1:numel(tokens)
-    key=tokens{i}{1};
-    index=find(strcmp(c.parameters.name,key));
-    assert(isscalar(index),'Unknown parameter %s in %s.',key,kernel);
-    source=regexprep(source,['\<p\.' key '\>'],sprintf('p(%d)',index));
-end
-chart.Script=source;
+chart.Script=fsd.chartSource(fullfile(c.root,'kernels',[kernel '.m']),c);
 for i=1:numel(inputs)
     input=regexp(inputs{i},'^[^/]+','match','once');
     y=30+40*i;

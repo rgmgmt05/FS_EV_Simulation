@@ -37,3 +37,18 @@ verifyEqual(testCase,[steer speed arc],[0 3.5 1.5],'AbsTol',1e-12);
 [steer,speed,arc]=fsd.courseCommand([4 0 0 0],4,route,1.6,0.43,0.5);
 verifyEqual(testCase,[steer speed arc],[0 0 4],'AbsTol',1e-12);
 end
+
+function testCourseStudyPreservesExistingInputs(testCase)
+fixture=matlab.unittest.fixtures.TemporaryFolderFixture;
+testCase.applyFixture(fixture);
+routeFile=fullfile(fixture.Folder,'input.csv');
+protected=fullfile(fixture.Folder,'route.csv');
+route=array2table([0 0 0 6;1 1 0 6], ...
+    'VariableNames',{'arc_m','x_m','y_m','target_speed_mps'});
+writetable(route,routeFile);
+writelines("existing course data",protected);
+event=fullfile(fileparts(which('fs_course_study')),'config','events','autocross-synthetic.json');
+candidate=table(3.4,'VariableNames',{'chainRatio'});
+verifyError(testCase,@()fs_course_study(routeFile,event,candidate,fixture.Folder),'fsd:StudyOutputExists');
+verifyEqual(testCase,readlines(protected),"existing course data");
+end

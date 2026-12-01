@@ -8,6 +8,19 @@ screening with the independent scorer, a MATLAB study browser linked to
 the 3D replay app, and an isolated Full finalist job. Runtime evidence is
 tracked by the `design-study` scope.
 
+The [Lite study and MATLAB UI job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46639301516/job/142613974944)
+completed all four synthetic autocross designs and opened two chosen
+replays. The partial-run negative control remained ineligible. At the
+nominal front spring rate of 39,000 N/m, chain ratio 3.74 scored 15.891 s
+and 15.808 kJ, while ratio 3.40 scored 15.920 s and 15.771 kJ.
+Raising the front spring rate to 46,800 N/m shifted the scored time by
+about 0.3 ms on this fixture. The [independent sensitivity and 75 m job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46639738279)
+completed both ratios at 90% and 110% of the autocross speed reference.
+The 3.74 configuration gained 26.1 and 31.7 ms respectively. Standing
+75 m times were 5.231 s at 193.582 kJ for 3.40 and 5.078 s at
+198.245 kJ for 3.74. These results apply to the provisional inputs and
+the tested speed references.
+
 The first [sampled course driver job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46624468495)
 failed to compile both diagrams because Simulink could not infer signal
 dimensions through the controller feedback loop. The candidate now declares

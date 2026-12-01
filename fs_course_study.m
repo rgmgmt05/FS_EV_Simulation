@@ -27,8 +27,9 @@ event=jsondecode(fileread(eventFile));
 assert(ismember(string(event.event),["autocross","skidpad","endurance"]), ...
     'Choose an autocross, skidpad or endurance event document.');
 folder=fsd.outputFolder(folder);
-assert(isempty(dir(fullfile(folder,'case-*'))) && ~isfile(fullfile(folder,'study.csv')), ...
-    'Use a new output folder for each design study.');
+reserved=fullfile(folder,["route.csv","event.json","study.json","candidates.csv","study.csv"]);
+assert(isempty(dir(fullfile(folder,'case-*'))) && ~any(isfile(reserved) | isfolder(reserved)), ...
+    'fsd:StudyOutputExists','Use a different output folder to preserve existing study files.');
 studyRoute=fullfile(folder,'route.csv');
 studyEvent=fullfile(folder,'event.json');
 copyfile(routeFile,studyRoute);
@@ -48,7 +49,7 @@ energy=elapsed;
 for i=1:n
     caseFolder=fullfile(folder,ids(i));
     fprintf('Scoring design %d of %d (%s)\n',i,n,opts.Backend);
-    fs_course_run(studyRoute,caseFolder,Profile=opts.Profile,Backend=opts.Backend, ...
+    [~,~]=fs_course_run(studyRoute,caseFolder,Profile=opts.Profile,Backend=opts.Backend, ...
         Parameters=table2struct(candidates(i,:)),Duration=opts.Duration);
     score=fsd.scoreTrace(fullfile(caseFolder,'trace.csv'),studyEvent,fullfile(caseFolder,'score.json'));
     status(i)=score.status;

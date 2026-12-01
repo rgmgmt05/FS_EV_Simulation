@@ -81,7 +81,15 @@ def stage(repo, artifacts, output):
     study = find_artifact(artifacts / "MATLAB-delivery-workbench", "example-study")
     for file in archive_members(study):
         copy_file(file, output / "examples" / "design-study" / file.relative_to(study))
-    shutil.copyfile(output / "docs" / "QUICK_START.md", output / "START_HERE.md")
+    if not (output / "docs" / "QUICK_START.md").is_file():
+        raise ValueError("Missing R2025b quick start")
+    (output / "START_HERE.md").write_text(
+        "# FS EV for MATLAB R2025b\n\n"
+        "Open the included MATLAB Project or set Current Folder to this directory. "
+        "Run `fs_workbench` in MATLAB.\n\n"
+        "See the [quick start](docs/QUICK_START.md) for requirements and controls.\n",
+        encoding="utf-8",
+    )
 
 
 def pack(stage_folder, archive, revision):

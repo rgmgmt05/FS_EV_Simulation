@@ -7,6 +7,7 @@ double-wishbone pushrod suspension at all four wheels.
 | Workflow | Entry point |
 | --- | --- |
 | Setup comparison, synchronized 3D replay and curves | fs_design_project() or fs_design_app() |
+| Competition workbench, interactive design and packaged examples | [fs_workbench() and R2025b quick start](docs/QUICK_START.md) |
 | Competition design grid, time-energy trade-offs and 3D shortlist review | [fs_course_study() and fs_study_app()](docs/competition-design-study.md) |
 | Short Lite34 command-line study | fs_lite_run("Baseline","Bump") |
 | Closed-loop course runs and setup comparison | fs_course_run() and fs_course_compare() |

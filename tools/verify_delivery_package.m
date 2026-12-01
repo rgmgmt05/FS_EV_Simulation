@@ -23,6 +23,7 @@ output=fsd.outputFolder(output);
 report=struct('matlab',version,'diagrams',names, ...
     'project_check_ids',{string({checks.ID})},'project_check_pass',{[checks.Passed]});
 writelines(jsonencode(report,PrettyPrint=true),fullfile(output,'project-checks.json'));
+assert(all([checks.Passed]),'A delivered MATLAB Project check failed.');
 updateDependencies(proj);
 [r,c]=fs_run("Baseline","Acceleration");
 metrics=fs_metrics(r,c);

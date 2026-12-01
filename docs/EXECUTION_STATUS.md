@@ -1,5 +1,16 @@
 # Execution status
 
+The [delivery plan](DELIVERY_PLAN.md) tracks product acceptance separately
+from the underlying physics suites. The initial
+[workbench UI acceptance](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46746631923)
+exercised all four live competition actions with a changed chain ratio,
+displayed a two-case design study, opened the replay and imported both
+runs into Simulation Data Inspector. The
+[model generation run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46746133064)
+generated the reduced, native Driveline and native Full diagrams and
+ran the reduced and guarded Full vehicle. Release status depends on
+checking the staged ZIP in a separate R2025b session.
+
 The public main [MATLAB regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46631808703)
 and [integrated portable regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46631808845)
 passed at `4e44e67`. The

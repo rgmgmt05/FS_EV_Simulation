@@ -18,6 +18,16 @@ verifyTrue(testCase,all(isfinite(r.states),'all'));
 verifyGreaterThan(testCase,m.Acceleration75m_s,4.5);
 verifyLessThan(testCase,m.Acceleration75m_s,6.0);
 verifyEqual(testCase,r.driveTorques(:,1:2),zeros(numel(r.time),2),'AbsTol',1e-12);
+fixture=matlab.unittest.fixtures.TemporaryFolderFixture;
+testCase.applyFixture(fixture);
+prediction=fullfile(fixture.Folder,'prediction.csv');
+fs_holdout_trace(r,prediction);
+trace=readtable(prediction);
+verifyEqual(testCase,trace.Properties.VariableNames, ...
+    {'time_s','x_m','y_m','u_mps','yaw_rate_radps','roll_rad', ...
+    'wheel_fl_radps','wheel_fr_radps','wheel_rl_radps','wheel_rr_radps','soc','pack_power_w'});
+verifyEqual(testCase,trace{:,:},[r.time,r.states(:,[1 2 7 12 4 21:25]),r.battery(:,4)], ...
+    'RelTol',1e-12,'AbsTol',1e-12);
 id=fs_sdi_run(r,"Reduced Simulink | 75 m");
 testCase.addTeardown(@() Simulink.sdi.deleteRun(id));
 run=Simulink.sdi.getRun(id);

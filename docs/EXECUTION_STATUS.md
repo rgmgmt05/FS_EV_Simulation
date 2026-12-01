@@ -28,6 +28,10 @@ The guarded Full job recorded 3063 MiB peak new cgroup charge and no
 out-of-memory events. Both artifacts record the R2025b Update 1 solver
 settings and the exact input and generated model hashes. The reduced
 maneuver and integrated regression checks also passed at this revision.
+The [paired replay artifact](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46627020701/artifacts/15477147676)
+records the synchronized 8 s view, the two trajectories and the trade-off
+plot. The test compared the Full force vectors with the original logged
+native channel at the displayed time.
 
 The first [public Octave regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509239)
 passed. The table lookup fixture differed from the reference by at most

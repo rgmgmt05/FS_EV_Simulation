@@ -19,7 +19,9 @@ vars=frameVariables(ks);
 id=string(vars.ID(:));
 joints=jointPositionVariables(ks);
 jids=string(joints.ID(:));
-rack=jids(contains(jids,"Rack_Prismatic"));
+jointPaths=string(joints.BlockPath(:));
+% KinematicsSolver IDs use the joint ordinal. Names are in BlockPath.
+rack=jids(endsWith(jointPaths,"/Rack_Prismatic") & endsWith(jids,".p"));
 assert(isscalar(rack),'Rack position must be uniquely observable.');
 baseIds=[id(startsWith(id,"CGPosition."));id(startsWith(id,"CGRotation."));rack];
 assert(numel(baseIds)==7,'Expected six chassis pose targets and one rack target.');
@@ -33,7 +35,8 @@ for tag=tags
     alignIds=[alignIds;id(startsWith(id,tag+"Attitude."));id(startsWith(id,tag+"Spring."))]; %#ok<AGROW>
 end
 assert(numel(alignIds)==24,'Expected four orientations and four spring vectors.');
-guesses=jids(contains(jids,"_Hinge"));
+guesses=jids(endsWith(jointPaths,"_Hinge") & endsWith(jids,".q"));
+assert(numel(guesses)==12,'Expected three suspension hinge guesses for each corner.');
 addInitialGuessVariables(ks,guesses);
 addOutputVariables(ks,[alignIds;guesses]);
 ws=get_param(model,'ModelWorkspace');

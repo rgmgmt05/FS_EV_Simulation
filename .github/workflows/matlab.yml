@@ -165,7 +165,7 @@ jobs:
             else, verify_gate_b2_geometry("results/native-assembly",partition,true);
             end;
       - name: Score Full and Lite independently at 75 m
-        if: matrix.partition == 'full-acceleration75'
+        if: ${{ !cancelled() && matrix.partition == 'full-acceleration75' }}
         run: |
           folder=results/native-coupling/full-acceleration75
           for backend in full lite; do

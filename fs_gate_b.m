@@ -54,9 +54,9 @@ elseif startsWith(suite,"full-refine-")
 elseif suite=="full-contact-recovery"
     runCase("LostContact",model,"LostContact");
 elseif suite=="full-acceleration75"
-    [full,fullConfig]=runCase("Acceleration",model,"Acceleration");
-    if ~isempty(full)
-        check("Matched Full and Lite traces",@() exportAcceleration(full,fullConfig,folder));
+    [~,fullConfig,raw]=runCase("Acceleration",model,"Acceleration");
+    if ~isempty(raw)
+        check("Export Full and Lite traces for independent scoring",@() exportAcceleration(raw,fullConfig,folder));
     end
 elseif suite=="full-spring-causality"
     % A targeted three-run causal experiment isolates front spring rate
@@ -119,9 +119,10 @@ assert(all(record.Status=="PASS"),'One or more Gate B tests failed. Review %s.',
         end
     end
 
-    function [r,cfg]=runCase(name,target,scenario,varargin)
+    function [r,cfg,raw]=runCase(name,target,scenario,varargin)
         r=[];
         cfg=[];
+        raw=[];
         status(name,"START","MATLAB compilation and simulation");
         try
             [raw,cfg]=fsd.simulate(target,scenario,varargin{:});

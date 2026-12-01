@@ -15,7 +15,7 @@ catch problem
         patterns=["file system inconsistency","license checkout failed","licensing error", ...
             "license manager error","license file","unable to launch","unable to access", ...
             "access is denied","initialization failed","fatal startup error"];
-        present=patterns(contains(message,patterns,'IgnoreCase',true));
+        present=patterns(arrayfun(@(pattern)contains(message,pattern),patterns));
         writelines(["bytes="+strlength(string(message));present(:)],fullfile(output,'startup-classification.txt'));
         fprintf('Windows child stderr classifications: %s\n',strjoin(present,", "));
     end

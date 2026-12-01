@@ -8,10 +8,12 @@ configs=[nominal modified];
 step=min([configs.step]);
 model=fs_build("Detailed",Folder=folder,Route=route,Duration=8);
 cleanup=onCleanup(@()close_system(model,0));
+% Configure the common solver before compilation. R2025b treats applying a
+% FixedStep override on the second SimulationInput as a run-time change.
+set_param(getActiveConfigSet(model),'FixedStep',num2str(step,16));
 for i=2:-1:1
     in(i)=Simulink.SimulationInput(model);
     in(i)=in(i).setVariable('P',configs(i).parameters.value,'Workspace',model);
-    in(i)=in(i).setModelParameter('FixedStep',num2str(step,16),'StopTime','8');
 end
 started=tic;
 separate=sim(in,UseFastRestart="off");

@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-ui]
 
 permissions:
   contents: read
@@ -415,6 +415,80 @@ jobs:
         with:
           name: MATLAB-Simulink-Full-course-comparison
           path: results/course-review/
+
+  design-study:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-study'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate synthetic course
+        run: python3 -B tools/course_route.py config/events/autocross-synthetic.json route.csv --speed-mps 6
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+      - name: Start isolated virtual display
+        run: bash tools/start_ci_display.sh
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 15
+        with:
+          command: addpath('tools'); verify_design_study("route.csv","config/events/autocross-synthetic.json","results/study");
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-synthetic-design-study
+          path: results/study/
+
+  design-finalist:
+    needs: design-study
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: MATLAB-synthetic-design-study
+          path: results/study
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink Stateflow Simscape Simscape_Multibody Simscape_Driveline
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 15
+        with:
+          command: >-
+            addpath('tools');
+            [code,message]=system(sprintf('bash tools/bound_native_ci.sh %d',feature('getpid')));
+            assert(code==0,'Native resource admission failed: %s',message); disp(message);
+            verify_design_finalist("results/study","results/finalist");
+      - name: Record model and resource evidence
+        if: always()
+        run: |
+          group=/sys/fs/cgroup/fs-ev-native-fixture
+          if [[ -d "$group" ]]; then
+            for name in memory.peak memory.events; do
+              echo "$name"
+              cat "$group/$name"
+            done | tee results/native-assembly/resource-end.log
+          fi
+          if compgen -G 'results/finalist/case-*/*.slx' > /dev/null; then
+            sha256sum results/finalist/case-*/*.slx > results/finalist/model-sha256.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-synthetic-design-finalist
+          path: |
+            results/finalist/**/*.csv
+            results/finalist/**/*.json
+            results/finalist/**/*.png
+            results/finalist/**/*.txt
+            results/finalist/**/replay.mat
+            results/native-assembly/*.log
 
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'

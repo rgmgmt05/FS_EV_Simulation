@@ -8,7 +8,8 @@ scenarios=readtable(fullfile(root,'config','scenarios.csv'),'Delimiter',',','Tex
 profiles=readtable(fullfile(root,'config','profiles.csv'),'Delimiter',',','TextType','string');
 baseline=fs_config("Baseline","Bump");
 defaults=baseline.p;
-fig=uifigure('Name','FS EV | vehicle design comparison','Position',[80 80 1160 740]);
+fig=uifigure('Name','FS EV | vehicle design comparison','Tag','FSDesignReplay','Position',[80 80 1160 740]);
+uimenu(fig,'Text','Open design study','MenuSelectedFcn',@(~,~)fs_study_app());
 layout=uigridlayout(fig,[6 2]);
 layout.RowHeight={40,40,'2x','1x',36,26};
 bar=uigridlayout(layout,[1 8]); bar.Layout.Column=[1 2];

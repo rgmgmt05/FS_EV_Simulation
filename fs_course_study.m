@@ -1,0 +1,66 @@
+function study=fs_course_study(routeFile,eventFile,candidates,folder,opts)
+% Score a finite set of vehicle designs on one course and rank its trade-offs.
+arguments
+    routeFile (1,1) string
+    eventFile (1,1) string
+    candidates table
+    folder (1,1) string
+    opts.Profile (1,1) string = "Baseline"
+    opts.Backend (1,1) string {mustBeMember(opts.Backend,["Lite","Simulink","Full"])} = "Lite"
+    opts.Duration (1,1) double = NaN
+    opts.EnergyLimit_kJ (1,1) double {mustBeNonnegative} = Inf
+end
+assert(height(candidates)>0 && width(candidates)>0,'Supply at least one design and parameter column.');
+names=string(candidates.Properties.VariableNames);
+if opts.Backend=="Full"
+    assert(strcmpi(opts.Profile,"Detailed") && all(ismember(names,["springF","springR","gearRatio","chainRatio"])), ...
+        'Full studies use Detailed and accept spring rates, reduction gear ratio and chain ratio.');
+end
+for name=names
+    values=candidates.(name);
+    assert(isa(values,'double') && iscolumn(values) && isreal(values) && all(isfinite(values)), ...
+        'Design parameter %s must contain one finite double per case.',name);
+end
+assert(height(unique(candidates))==height(candidates),'Remove duplicate design candidates.');
+fsd.readCourse(routeFile);
+event=jsondecode(fileread(eventFile));
+assert(ismember(string(event.event),["autocross","skidpad","endurance"]), ...
+    'Choose an autocross, skidpad or endurance event document.');
+folder=fsd.outputFolder(folder);
+assert(isempty(dir(fullfile(folder,'case-*'))) && ~isfile(fullfile(folder,'study.csv')), ...
+    'Use a new output folder for each design study.');
+studyRoute=fullfile(folder,'route.csv');
+studyEvent=fullfile(folder,'event.json');
+copyfile(routeFile,studyRoute);
+copyfile(eventFile,studyEvent);
+metadata=struct('event',string(event.event),'profile',opts.Profile,'backend',opts.Backend, ...
+    'energy_limit_kj',opts.EnergyLimit_kJ,'requested_duration_s',opts.Duration, ...
+    'matlab',version,'revision',getenv('GITHUB_SHA'));
+writelines(jsonencode(metadata,PrettyPrint=true),fullfile(folder,'study.json'));
+writetable(candidates,fullfile(folder,'candidates.csv'));
+
+n=height(candidates);
+ids=compose("case-%03d",(1:n).');
+status=strings(n,1);
+elapsed=nan(n,1);
+penalty=elapsed;
+energy=elapsed;
+for i=1:n
+    caseFolder=fullfile(folder,ids(i));
+    fprintf('Scoring design %d of %d (%s)\n',i,n,opts.Backend);
+    fs_course_run(studyRoute,caseFolder,Profile=opts.Profile,Backend=opts.Backend, ...
+        Parameters=table2struct(candidates(i,:)),Duration=opts.Duration);
+    score=fsd.scoreTrace(fullfile(caseFolder,'trace.csv'),studyEvent,fullfile(caseFolder,'score.json'));
+    status(i)=score.status;
+    if isfield(score,'elapsed_s'), elapsed(i)=score.elapsed_s; end
+    if isfield(score,'cone_penalty_s'), penalty(i)=score.cone_penalty_s; end
+    if isfield(score,'net_pack_energy_j'), energy(i)=score.net_pack_energy_j/1000; end
+end
+penalized=elapsed+penalty;
+feasible=status=="COMPLETE" & isfinite(penalized) & isfinite(energy) & energy<=opts.EnergyLimit_kJ;
+front=fsd.studyFront([penalized energy],feasible);
+study=[table(ids,status,feasible,front,elapsed,penalty,penalized,energy, ...
+    'VariableNames',{'Case','Status','Feasible','Pareto','Elapsed_s','ConePenalty_s','Penalized_s','NetPackEnergy_kJ'}), ...
+    candidates];
+writetable(study,fullfile(folder,'study.csv'));
+end

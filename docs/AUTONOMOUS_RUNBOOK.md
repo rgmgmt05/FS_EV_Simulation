@@ -15,6 +15,7 @@ scarce. Use licensed local MATLAB for SATK inspection and interactive checks.
 | Project UI and saved-run 3D comparison | Change a front spring, run Bump, compare tire load and body response, replay both setups after restart and reproduce via CLI | Lite result and configuration |
 | JSAE course conversion | Verify source hash, axis mapping, horizontal scale, ordered route and closure | No vehicle simulation |
 | Closed-loop events | Verify tracking on fixtures, then JSAE geometry, independent directed gates, 75 m timing, energy and limits | Feedback driver and verified geometry for each claimed metric |
+| Competition design study | Screen the same course across a discrete design grid, display feasible time and energy trade-offs, replay two setups and confirm a selected design in Full | Scored course runner and bounded Full job |
 | Native Full and real-car correlation | Guarded staged assembly and simulation, then matched Lite comparison and measured holdout | M0 before native work, actual data before correlation |
 
 ## Definition of finished
@@ -78,6 +79,9 @@ F. End M1 only after model generation **and** diagram compilation **and** physic
 - **Autocross:** track and lap definition, closed-loop driver, off-track/cone hit detection and penalties, speed and thermal constraints, completion proof.
 - **Endurance:** configurable event course and laps/distance, energy/SOC/voltage/current/thermal protection and event-completion logic, not a short controller sine-wave.
 - Run Baseline + Detailed + meaningful Variant comparison with reproducible inputs and cautious interpretation (all synthetic until measured vehicle data exist).
+- Follow the [competition design study](competition-design-study.md) for
+  candidate screening, independent scoring, shortlist inspection and
+  matched Full confirmation.
 
 ## M4: Deliverables and release
 

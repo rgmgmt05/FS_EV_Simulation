@@ -1,5 +1,13 @@
 # Execution status
 
+The public main [MATLAB regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46631808703)
+and [integrated portable regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46631808845)
+passed at `4e44e67`. The
+[competition design study](competition-design-study.md) adds finite design
+screening with the independent scorer, a MATLAB study browser linked to
+the 3D replay app, and an isolated Full finalist job. Runtime evidence is
+tracked by the `design-study` scope.
+
 The first [sampled course driver job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46624468495)
 failed to compile both diagrams because Simulink could not infer signal
 dimensions through the controller feedback loop. The candidate now declares

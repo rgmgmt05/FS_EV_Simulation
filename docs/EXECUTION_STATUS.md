@@ -21,6 +21,27 @@ The 3.74 configuration gained 26.1 and 31.7 ms respectively. Standing
 198.245 kJ for 3.74. These results apply to the provisional inputs and
 the tested speed references.
 
+The [guarded Full finalist](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46639301516/job/142616788880)
+repeated the selected 3.74 ratio and 39,000 N/m front spring. Both Lite
+and Full completed the same course with zero cone contacts and zero
+wheel envelope departures. Full scored 15.845 s and 17.128 kJ for that
+design, compared with 15.891 s and 15.808 kJ in Lite. The
+[paired results](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46639301516/artifacts/15484822645)
+include the two trajectories and original independent scores.
+
+The [matched Detailed endurance jobs](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46640809274)
+completed two laps of the pinned JSAE ASE simulator route for both ratios.
+The 3.40 case used 339.749 kJ in 337.461 s, and the 3.74 case used
+343.411 kJ in 336.929 s. Both passed the configured electrical and thermal
+limits. The course timing input hash matched between the two runs.
+The artifacts contain numerical summaries and hashes.
+
+The [Fast Restart diagnostic](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46641527842)
+showed that R2025b rejects setting the fixed solver step through the
+second `SimulationInput` while compiled for restart. The follow-up sets
+one common stable step in the model configuration before compiling the
+batch and varies only the parameter vector.
+
 The first [sampled course driver job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46624468495)
 failed to compile both diagrams because Simulink could not infer signal
 dimensions through the controller feedback loop. The candidate now declares

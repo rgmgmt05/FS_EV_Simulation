@@ -47,8 +47,9 @@ route=array2table([0 0 0 6;1 1 0 6], ...
     'VariableNames',{'arc_m','x_m','y_m','target_speed_mps'});
 writetable(route,routeFile);
 writelines("existing course data",protected);
+original=fileread(protected);
 event=fullfile(fileparts(which('fs_course_study')),'config','events','autocross-synthetic.json');
 candidate=table(3.4,'VariableNames',{'chainRatio'});
 verifyError(testCase,@()fs_course_study(routeFile,event,candidate,fixture.Folder),'fsd:StudyOutputExists');
-verifyEqual(testCase,readlines(protected),"existing course data");
+verifyEqual(testCase,fileread(protected),original);
 end

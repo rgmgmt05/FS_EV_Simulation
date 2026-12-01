@@ -19,12 +19,14 @@ separateSeconds=toc(started);
 started=tic;
 out=sim(in,UseFastRestart="on");
 restartSeconds=toc(started);
+errors=struct('separate',{string({separate.ErrorMessage})},'restart',{string({out.ErrorMessage})});
+writelines(jsonencode(errors,PrettyPrint=true),fullfile(folder,'fast-restart-diagnostic.json'));
 
 channels=["states","battery","environment"];
 delta=zeros(numel(configs),numel(channels));
 for i=1:numel(configs)
     assert(isempty(separate(i).ErrorMessage) && isempty(out(i).ErrorMessage), ...
-        'Both restart modes must simulate every case.');
+        'Case %d failed. Separate: %s. Fast Restart: %s',i,separate(i).ErrorMessage,out(i).ErrorMessage);
     for j=1:numel(channels)
         ref=separate(i).get(channels(j));
         test=out(i).get(channels(j));

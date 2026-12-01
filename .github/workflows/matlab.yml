@@ -548,7 +548,7 @@ jobs:
         if: always()
         with:
           name: MATLAB-reduced-design-fast-restart
-          path: results/fast-restart/fast-restart.json
+          path: results/fast-restart/*.json
 
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'

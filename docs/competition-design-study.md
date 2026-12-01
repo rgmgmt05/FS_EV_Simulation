@@ -25,7 +25,11 @@ for continuous suspension sensitivities once the tunable variables and
 metrics are specified. Use
 [SimulationInput and Fast Restart](https://www.mathworks.com/help/simulink/run-multiple-parallel-simulations.html)
 for batches of reduced and model-tunable simulations after confirming
-equivalence. The Full builder currently writes gear ratios and spring rates
+equivalence. The `design-fast-restart` check confirmed identical histories
+for two reduced configurations with one fixed solver step configured
+before compilation and separate `SimulationInput` parameter values.
+The study uses one simulation per candidate to preserve each candidate's
+chosen solver or model settings. The Full builder writes gear ratios and spring rates
 into native block definitions, so build a separate model for each changed
 physical configuration and retain guarded resource admission.
 
@@ -73,6 +77,18 @@ simulator laps in separate Detailed jobs and publishes only numerical
 summaries, limits, and source hashes.
 Public CI fixtures use the synthetic course. Keep JSAE-derived course and
 replay files local according to the [third-party notices](../THIRD_PARTY_NOTICES.md).
+
+## Observed design trade-off
+
+At the nominal front spring rate, moving from chain ratio 3.40 to 3.74
+improved scored time in the synthetic autocross, standing 75 m and
+two-lap ASE benchmarks. The Lite Detailed battery energy increased by
+0.037 kJ, 4.663 kJ and 3.662 kJ respectively at the tested conditions.
+Full on the matched synthetic autocross recorded 17.144 kJ at 3.40 and
+17.128 kJ at 3.74. The two Full runs used identical route and scoring
+input hashes. The energy ordering across the backends motivates checking
+model resolution and controller sensitivity before choosing a ratio.
+See the [execution record](EXECUTION_STATUS.md) for the run and artifact links.
 
 ## Remaining verification
 

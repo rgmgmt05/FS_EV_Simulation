@@ -41,6 +41,12 @@ showed that R2025b rejects setting the fixed solver step through the
 second `SimulationInput` while compiled for restart. The follow-up sets
 one common stable step in the model configuration before compiling the
 batch and varies only the parameter vector.
+The [corrected R2025b Fast Restart job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46683217113)
+ran two reduced cases at a common 0.125 ms step. All logged state,
+battery and driver samples matched the ordinary runs exactly, and changing
+the ratio changed the vehicle history. The ordinary sequence took 21.81 s
+and the following Fast Restart sequence took 4.77 s on the same runner.
+This order includes the initial compilation in the ordinary sequence.
 
 The first [sampled course driver job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46624468495)
 failed to compile both diagrams because Simulink could not infer signal

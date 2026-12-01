@@ -29,7 +29,9 @@ scope checks the front and rear pairs, and `native-four` checks all four
 corners on one chassis. The `native-driveline` scope builds and simulates the
 native driveline vehicle. The `native-full-compile` scope generates and updates
 the Full diagram. Run `native-full-smoke` after that compile passes to check
-the static and short acceleration transients. The `validation-suite` scope
+the static and short acceleration transients. `native-full-causality` runs
+the four separate road steps, preload-matched spring changes and split-friction
+LSD cases with zero-motor and disconnected-load controls. The `validation-suite` scope
 runs the main vehicle and standalone rigs. Each native assembly job admits the MATLAB
 process to a Linux cgroup with swap disabled and caps its new memory charges
 at 4 GiB minus startup resident memory. It requires 6 GiB of available memory

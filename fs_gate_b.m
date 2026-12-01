@@ -1,7 +1,8 @@
 function report = fs_gate_b(suite)
 % Host entry point. Each completed case records exact evidence before the next.
 arguments
-    suite (1,1) string {mustBeMember(suite,["smoke","initialization","full-smoke","driveline","full","full-spring-causality"])} = "smoke"
+    suite (1,1) string {mustBeMember(suite,["smoke","initialization","full-smoke","driveline","full", ...
+        "full-spring-causality","full-lsd-causality","full-corner-fl","full-corner-fr","full-corner-rl","full-corner-rr"])} = "smoke"
 end
 root=fileparts(mfilename('fullpath'));
 folder=fullfile(root,'results','native-coupling',suite);
@@ -39,6 +40,11 @@ elseif suite=="full-smoke"
     runCase("Static",model,"Static");
     runCase("B2 smoke",model,"Acceleration",Duration=2);
     check("Four-corner K&C against fixture",@() fsd.checkKinematics(model,c,folder));
+elseif startsWith(suite,"full-corner-")
+    corner="Corner_"+upper(extractAfter(suite,"full-corner-"));
+    runCase(corner,model,corner);
+elseif suite=="full-lsd-causality"
+    checkLsdAndControls();
 elseif suite=="full-spring-causality"
     % A targeted three-run causal experiment isolates front spring rate
     % from the static preload change in the existing fixed-length sweep.
@@ -51,6 +57,7 @@ elseif suite=="full-spring-causality"
     if ~isempty(normal) && ~isempty(soft) && ~isempty(stiff)
         check("Measured Full spring force and chassis causal response", ...
             @() fsd.checkSpringCausality(normal,soft,stiff,{c0,c1,c2},folder));
+        compareBaseline("Bump",normal);
     end
 else
     scenarios=readtable(fullfile(root,"config","scenarios.csv"),'TextType','string');
@@ -61,17 +68,7 @@ else
         end
     end
     runCase("Coast",model,"Coast");
-    zero=runCase("Zero_Motor",model,"Acceleration",Duration=2,MotorScale=0);
-    if ~isempty(zero)
-        check("Zero-energy limit",@() assert(max(abs(zero.nativeTorque(:,1)))<0.01 ...
-            && max(abs(zero.vehicle(:,1)))<0.02,'Vehicle accelerated with no motor work.'));
-    end
-    negativeControl();
-    lo=runCase("Preload_Low",model,"SplitMu",Preload=c.native.preloadLow);
-    hi=runCase("Preload_High",model,"SplitMu",Preload=c.native.preloadHigh);
-    if ~isempty(lo) && ~isempty(hi)
-        check("Preload changes whole-car response",@() checkPreload(lo,hi));
-    end
+    checkLsdAndControls();
     if suite=="driveline"
         try
             [reference,refGraph]=fs_build_detailed(folder,"LosslessReference");
@@ -160,6 +157,19 @@ assert(all(record.Status=="PASS"),'One or more Gate B tests failed. Review %s.',
             status(name,"FAIL",string(getReport(problem,'extended','hyperlinks','off')));
         end
     end
+    function checkLsdAndControls()
+        zero=runCase("Zero_Motor",model,"Acceleration",Duration=2,MotorScale=0);
+        if ~isempty(zero)
+            check("Zero-energy limit",@() assert(max(abs(zero.nativeTorque(:,1)))<0.01 ...
+                && max(abs(zero.vehicle(:,1)))<0.02,'Vehicle accelerated with no motor work.'));
+        end
+        negativeControl();
+        lo=runCase("Preload_Low",model,"SplitMu",Preload=c.native.preloadLow);
+        hi=runCase("Preload_High",model,"SplitMu",Preload=c.native.preloadHigh);
+        if ~isempty(lo) && ~isempty(hi)
+            check("Preload changes whole-car response",@() checkPreload(lo,hi,folder));
+        end
+    end
     function compareBaseline(scenario,r)
         try
             baselineProfile="Detailed";
@@ -197,13 +207,19 @@ assert(all(record.Status=="PASS"),'One or more Gate B tests failed. Review %s.',
     end
 end
 
-function checkPreload(lo,hi)
+function checkPreload(lo,hi,folder)
 ta=(0:0.005:min(lo.time(end),hi.time(end))).';
 loSlip=interp1(lo.time,lo.differential(:,3),ta);
 hiSlip=interp1(hi.time,hi.differential(:,3),ta);
-assert(rms(hiSlip)<rms(loSlip)-0.1,'Higher preload did not reduce split-mu differential slip.');
+loRms=rms(loSlip);
+hiRms=rms(hiSlip);
 du=interp1(lo.time,lo.states(:,7),ta)-interp1(hi.time,hi.states(:,7),ta);
-assert(rms(du)>0.02,'Changing the LSD preload had a negligible effect on vehicle speed.');
+speedDifference=rms(du);
+writetable(table(loRms,hiRms,speedDifference, ...
+    'VariableNames',{'LowPreloadSlipRMS_radps','HighPreloadSlipRMS_radps','SpeedDifferenceRMS_mps'}), ...
+    fullfile(folder,'lsd-causality.csv'));
+assert(hiRms<loRms-0.1,'Higher preload did not reduce split-mu differential slip.');
+assert(speedDifference>0.02,'Changing the LSD preload had a negligible effect on vehicle speed.');
 end
 
 function checkSprings(soft,stiff)

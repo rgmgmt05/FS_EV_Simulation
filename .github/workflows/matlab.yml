@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui]
 
 permissions:
   contents: read
@@ -252,13 +252,14 @@ jobs:
             timing.json
             results/event/
   endurance-benchmarks:
-    if: github.event_name == 'workflow_dispatch' && (inputs.scope == 'event-benchmarks' || inputs.scope == 'endurance-distance')
+    if: github.event_name == 'workflow_dispatch' && (inputs.scope == 'event-benchmarks' || inputs.scope == 'endurance-distance' || inputs.scope == 'design-endurance')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        profile: ${{ fromJSON(inputs.scope == 'endurance-distance' && '["Baseline"]' || '["Baseline","Detailed"]') }}
+        profile: ${{ fromJSON(inputs.scope == 'endurance-distance' && '["Baseline"]' || inputs.scope == 'design-endurance' && '["Detailed"]' || '["Baseline","Detailed"]') }}
+        chainScale: ${{ fromJSON(inputs.scope == 'design-endurance' && '[1,1.1]' || '[1]') }}
     env:
       BENCHMARK_SCOPE: ${{ inputs.scope }}
     steps:
@@ -278,7 +279,14 @@ jobs:
           release: R2025bU1
       - uses: matlab-actions/run-command@v3
         with:
-          command: fs_course_run("route.csv","results/event",Profile="${{ matrix.profile }}");
+          command: >-
+            profile="${{ matrix.profile }}";
+            if "${{ inputs.scope }}"=="design-endurance",
+            cfg=fs_config(profile,"Acceleration"); chainRatio=cfg.p.chainRatio*${{ matrix.chainScale }};
+            fs_course_run("route.csv","results/event",Profile=profile,Parameters=struct('chainRatio',chainRatio));
+            design=struct('profile',profile,'chain_ratio',chainRatio,'revision',getenv('GITHUB_SHA'));
+            writelines(jsonencode(design,PrettyPrint=true),"results/event/design.json");
+            else, fs_course_run("route.csv","results/event",Profile=profile); end;
       - name: Check independent lap, energy and protection scoring
         run: |
           python3 -B tools/score_events.py results/event/trace.csv timing.json > results/event/score.json
@@ -296,8 +304,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MATLAB-ASE-${{ matrix.profile }}-${{ inputs.scope }}-summary
-          path: results/event/score.json
+          name: MATLAB-ASE-${{ matrix.profile }}-${{ inputs.scope }}${{ inputs.scope == 'design-endurance' && format('-ratio-{0}',matrix.chainScale) || '' }}-summary
+          path: |
+            results/event/score.json
+            results/event/design.json
 
   event-comparison:
     needs: event-benchmarks

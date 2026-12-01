@@ -68,13 +68,16 @@ study, checks the UI, and repeats a selected changed design with Full.
 The independent `design-sensitivity` scope scores the nominal and shorter
 final drives at 90% and 110% of the course speed reference and checks both
 designs on the standing 75 m event.
+The `design-endurance` scope checks the same ratios over two JSAE ASE
+simulator laps in separate Detailed jobs and publishes only numerical
+summaries, limits, and source hashes.
 Public CI fixtures use the synthetic course. Keep JSAE-derived course and
 replay files local according to the [third-party notices](../THIRD_PARTY_NOTICES.md).
 
 ## Remaining verification
 
-- Add an endurance screen for shortlisted ratios and connect the course,
-  acceleration and endurance results to explicit multi-event requirements.
+- Connect course, acceleration and endurance results to explicit multi-event
+  requirements after measuring their sensitivities.
 - Compare controller sample-period sensitivity before interpreting
   sub-tenth-second rankings as stable.
 - Extend K&C checks to controlled roll, steering and compliance loads with

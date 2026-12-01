@@ -3,7 +3,8 @@ function report = fs_gate_b(suite)
 arguments
     suite (1,1) string {mustBeMember(suite,["smoke","initialization","full-smoke","driveline","full", ...
         "full-spring-causality","full-lsd-causality","full-corner-fl","full-corner-fr","full-corner-rl","full-corner-rr", ...
-        "full-refine-stepsteer","full-refine-splitmu","full-refine-braking","full-contact-recovery"])} = "smoke"
+        "full-refine-stepsteer","full-refine-splitmu","full-refine-braking", ...
+        "full-contact-recovery","full-acceleration75"])} = "smoke"
 end
 root=fileparts(mfilename('fullpath'));
 folder=fullfile(root,'results','native-coupling',suite);
@@ -52,6 +53,11 @@ elseif startsWith(suite,"full-refine-")
     runRefinement(scenarios(strcmpi(scenarios,scenario)));
 elseif suite=="full-contact-recovery"
     runCase("LostContact",model,"LostContact");
+elseif suite=="full-acceleration75"
+    [full,fullConfig]=runCase("Acceleration",model,"Acceleration");
+    if ~isempty(full)
+        check("Matched Full and Lite traces",@() exportAcceleration(full,fullConfig,folder));
+    end
 elseif suite=="full-spring-causality"
     % A targeted three-run causal experiment isolates front spring rate
     % from the static preload change in the existing fixed-length sweep.
@@ -216,6 +222,12 @@ assert(all(record.Status=="PASS"),'One or more Gate B tests failed. Review %s.',
         if value~="START", record(end+1,:)={name,value,detail}; end
         writetable(record,fullfile(folder,'tests.csv'));
     end
+end
+
+function exportAcceleration(full,fullConfig,folder)
+[lite,liteConfig]=fs_lite_run(fullConfig.profile,"Acceleration");
+fs_event_trace(full,fullfile(folder,"full-trace.csv"),fullConfig);
+fs_event_trace(lite,fullfile(folder,"lite-trace.csv"),liteConfig);
 end
 
 function checkPreload(lo,hi,folder)

@@ -187,7 +187,8 @@ jobs:
               sha256sum "$model" > results/native-assembly/full-model-sha256.txt
             fi
             if [[ -d results/native-coupling ]]; then
-              find results/native-coupling -mindepth 2 -maxdepth 2 -name '*.slx' -type f -print0 +                | xargs -0 -r sha256sum > results/native-assembly/model-sha256.txt
+              find results/native-coupling -mindepth 2 -maxdepth 2 -name '*.slx' -type f -print0 \
+                | xargs -0 -r sha256sum > results/native-assembly/model-sha256.txt
             fi
             for name in memory.peak memory.events; do
               echo "$name"
@@ -358,6 +359,12 @@ jobs:
           python3 -B tools/score_events.py results/course/trace.csv config/events/autocross-synthetic.json > results/course/score.json
           cat results/course/score.json
           python3 -c 'import json; r=json.load(open("results/course/score.json")); assert r["status"]=="COMPLETE" and r["wheel_envelope_outside_samples"]==0'
+      - name: Record generated model and synthetic inputs
+        if: ${{ !cancelled() }}
+        run: |
+          if compgen -G 'results/course/*.slx' > /dev/null; then
+            sha256sum route.csv config/events/autocross-synthetic.json results/course/*.slx > results/course/sha256.txt
+          fi
       - name: Save Full resource accounting
         if: always() && matrix.backend == 'Full'
         run: |
@@ -378,6 +385,8 @@ jobs:
             results/course/score.json
             results/course/replay.mat
             results/course/course-controller-tests.txt
+            results/course/runtime.json
+            results/course/sha256.txt
             results/native-assembly/*.log
 
   simulink-course-review:

@@ -1,5 +1,5 @@
 function fig = fs_design_app(files)
-% Compare two Lite34 setups, optionally opening one or two saved MAT runs.
+% Run Lite34 setups and compare two saved Lite, Simulink or Full replays.
 if nargin==0, files=strings(0); end
 files=string(files);
 assert(numel(files)<=2 && all(isfile(files(:))),'Expected up to two existing MAT files.');

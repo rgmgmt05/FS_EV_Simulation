@@ -58,6 +58,8 @@ will run the separate R2025b algebraic fixture before any vehicle integration.
 
 The Lite vehicle calls the controller every 20 ms. The explicit Simulink
 course model uses a 20 ms plant sample and a Unit Delay on the path cursor.
+Full also delays the sensor input by one 20 ms sample to separate the
+sampled controller from the continuous Simscape physical network.
 The normal maneuver diagrams retain their scenario drivers.
 See the [execution record](EXECUTION_STATUS.md) for tested routes, designs
 and limits.

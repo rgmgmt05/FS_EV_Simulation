@@ -26,7 +26,16 @@ for i=1:numel(symbols)
     data.Props.Array.Size=char(sizes(i));
 end
 fsd.line(model,stateSignal,"Course_Plant_Sample/1");
-fsd.line(model,"Course_Plant_Sample/1",name+"/1");
+sample="Course_Plant_Sample/1";
+if full
+    % Separate the native physical loop from the discrete controller by one tick.
+    assignin(get_param(model,'ModelWorkspace'),'CourseInitialState',c.initial);
+    add_block("simulink/Discrete/Unit Delay",model+"/Course_Sensor_Delay", ...
+        'SampleTime','0.02','InitialCondition','CourseInitialState','Position',[164 115 202 141]);
+    fsd.line(model,sample,"Course_Sensor_Delay/1");
+    sample="Course_Sensor_Delay/1";
+end
+fsd.line(model,sample,name+"/1");
 fsd.line(model,"Course_Cursor/1",name+"/2");
 fsd.line(model,"Course_Route/1",name+"/3");
 fsd.line(model,parametersSignal,name+"/4");

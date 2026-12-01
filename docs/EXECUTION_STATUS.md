@@ -1,12 +1,17 @@
 # Execution status
 
 The first [sampled course driver job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46624468495)
-failed to compile the Full diagram because Simulink could not infer signal
+failed to compile both diagrams because Simulink could not infer signal
 dimensions through the controller feedback loop. The candidate now declares
 the controller port sizes and aligns sampled commands to the plant log using
-zero-order hold. Hosted transient and independent scoring checks cover these
-changes. The paired replay check also reads the four logged tyre forces from
-the Full plant and compares them with the forces shown in the design app.
+zero-order hold. The [reduced Simulink replay](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46626108237/job/142568177882)
+completed the synthetic route in 15.920 s with zero wheel envelope departures.
+The [Full job at the same revision](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46626108237/job/142568177197)
+advanced through dimension propagation and identified algebraic feedback
+through the Simscape sensors. The candidate adds a 20 ms sensor delay in
+Full and initializes it from the configured course starting pose. The
+[existing Lite replay check](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46626105123)
+passed after the visualization changes.
 
 The first [public Octave regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509239)
 passed. The table lookup fixture differed from the reference by at most

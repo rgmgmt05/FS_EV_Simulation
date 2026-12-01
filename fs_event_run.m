@@ -21,14 +21,18 @@ if opts.CourseFile==""
     assert(opts.RouteFile=="",'Supply event JSON for an external route.');
     [eventFile,routeFile]=fsd.prepareEvent(event,folder);
 else
-    assert(event~="acceleration" && isfile(opts.RouteFile),'Supply a timed course and its route CSV.');
     definition=jsondecode(fileread(opts.CourseFile));
     assert(string(definition.event)==event,'Event JSON does not match the selection.');
-    fsd.readCourse(opts.RouteFile);
     eventFile=fullfile(folder,"event.json");
-    routeFile=fullfile(folder,"route.csv");
     copyfile(opts.CourseFile,eventFile);
-    copyfile(opts.RouteFile,routeFile);
+    routeFile="";
+    if event=="acceleration"
+        assert(opts.RouteFile=="",'Acceleration uses its standing-start maneuver.');
+    else
+        fsd.readCourse(opts.RouteFile);
+        routeFile=fullfile(folder,"route.csv");
+        copyfile(opts.RouteFile,routeFile);
+    end
 end
 if event=="acceleration"
     switch opts.Backend

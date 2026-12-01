@@ -20,8 +20,9 @@ project files and models from source.
 3. Select two recorded runs and choose **Compare in 3D**. Drag the time
    slider to compare vehicle response. **Open in SDI** imports both runs
    into Simulation Data Inspector.
-4. In a course event, choose a design parameter, enter two or more
-   comma-separated values in its shown units and choose **Run course study**.
+4. Choose a design parameter, enter two or more
+   comma-separated values in its shown units and choose **Run design study**.
+   An optional energy cap excludes designs above the entered kJ value.
    Inspect the time and energy trade-off, then select two cases to replay.
 5. **Load examples** opens the precomputed competition results, including
    a native Full 75 m run. The reduced Simulink diagram opens from the

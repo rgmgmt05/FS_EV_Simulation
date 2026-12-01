@@ -9,6 +9,9 @@ if mode=="package"
     examples.ButtonPushedFcn(examples,[]);
     result=findall(fig,'Tag','CompetitionResults');
     assert(height(result.Data)==5 && all(result.Data.Status=="COMPLETE") && any(result.Data.Backend=="Full"));
+    backend=findall(fig,'Tag','BackendSelection');
+    backend.Value='Simulink';
+    backend.ValueChangedFcn(backend,[]);
     events="acceleration";
 else
     events=["acceleration","skidpad","autocross","endurance"];
@@ -29,6 +32,7 @@ status=findall(fig,'Tag','WorkbenchStatus');
 assert(all(ismember(events,result.Data.Event)) && all(result.Data.Status=="COMPLETE") && ...
     height(result.Data)==4+2*double(mode=="package"), ...
     'The workbench event action did not record a completed result: %s',string(status.Text));
+if mode=="package", assert(result.Data.Backend(end)=="Simulink"); end
 files=dir(fullfile(output,'runs','**','replay.mat'));
 assert(numel(files)==numel(events));
 for file=files.'
@@ -51,8 +55,15 @@ inspector=findall(replay,'Tag','OpenInSDI');
 inspector.ButtonPushedFcn(inspector,[]);
 assert(numel(Simulink.sdi.getAllRunIDs)>=2,'The two workbench runs did not reach SDI.');
 exportapp(replay,fullfile(output,'workbench-replay.png'));
-if mode=="package", return; end
-event.Value='autocross';
+if mode=="package"
+    backend.Value='Lite';
+    backend.ValueChangedFcn(backend,[]);
+    event.Value='acceleration';
+    constraint=findall(fig,'Tag','StudyEnergyLimit');
+    constraint.Value='1000';
+else
+    event.Value='autocross';
+end
 event.ValueChangedFcn(event,[]);
 study=findall(fig,'Tag','RunStudy');
 study.ButtonPushedFcn(study,[]);
@@ -65,5 +76,5 @@ drawnow;
 exportapp(browser,fullfile(output,'workbench-study.png'));
 studyFile=dir(fullfile(output,'runs','**','study.csv'));
 assert(isscalar(studyFile),'Expected one computed design study.');
-copyfile(studyFile.folder,fullfile(output,'example-study'));
+if mode~="package", copyfile(studyFile.folder,fullfile(output,'example-study')); end
 end

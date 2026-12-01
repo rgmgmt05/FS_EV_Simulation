@@ -31,12 +31,14 @@ runButton=uibutton(setup,'Text','Run event','Tag','RunEvent','ButtonPushedFcn',@
 parameters=uitable(layout,'Tag','VehicleParameters','Data',values, ...
     'ColumnName',{'Design parameter','Unit','Value'},'ColumnEditable',[false false true], ...
     'ColumnWidth',{220,130,'auto'});
-studyControls=uigridlayout(layout,[1 5],'ColumnWidth',{98,150,'1x',114,105});
+studyControls=uigridlayout(layout,[1 6],'ColumnWidth',{98,150,'1x',155,114,105});
 uilabel(studyControls,'Text','Sweep parameter');
 studyKey=uidropdown(studyControls,'Items',cellstr(values.name),'Value','chainRatio','Tag','StudyParameter');
 studyValues=uieditfield(studyControls,'text','Value','3.4, 3.74','Tag','StudyValues', ...
     'Tooltip','Comma-separated candidate values in the parameter units');
-studyButton=uibutton(studyControls,'Text','Run course study','Tag','RunStudy','ButtonPushedFcn',@runStudy);
+energyCap=uieditfield(studyControls,'text','Placeholder','Energy cap (kJ, optional)', ...
+    'Tag','StudyEnergyLimit','Tooltip','Leave empty for an unconstrained study');
+studyButton=uibutton(studyControls,'Text','Run design study','Tag','RunStudy','ButtonPushedFcn',@runStudy);
 uibutton(studyControls,'Text','Open study','ButtonPushedFcn',@(~,~)fs_study_app());
 
 data=table('Size',[0 5],'VariableTypes',{'string','string','string','double','double'}, ...
@@ -63,12 +65,12 @@ changeEvent();
         courseFile=""; routeFile="";
         enabled=event.Value~="acceleration";
         courseButton.Enable=enabled;
-        studyButton.Enable=enabled && ~strcmp(backend.Value,'Full');
+        studyButton.Enable=~strcmp(backend.Value,'Full');
         status.Text='Built-in competition example selected.';
     end
 
     function changeBackend(varargin)
-        studyButton.Enable=~strcmp(event.Value,'acceleration') && ~strcmp(backend.Value,'Full');
+        studyButton.Enable=~strcmp(backend.Value,'Full');
         if strcmp(backend.Value,'Full')
             profile.Value='Detailed';
             profile.Enable='off';
@@ -178,6 +180,12 @@ changeEvent();
         try
             samples=str2double(strip(split(string(studyValues.Value),",")));
             assert(numel(samples)>=2 && all(isfinite(samples)),'Enter at least two finite candidate values.');
+            limit=Inf;
+            cap=strip(string(energyCap.Value));
+            if cap~=""
+                limit=str2double(cap);
+                assert(isfinite(limit) && limit>=0,'Enter a nonnegative energy cap in kJ.');
+            end
             base=overrides();
             base.(studyKey.Value)=samples(1);
             candidates=struct2table(repmat(base,numel(samples),1));
@@ -191,7 +199,7 @@ changeEvent();
             definition=jsondecode(fileread(timing));
             assert(string(definition.event)==string(event.Value),'Event JSON does not match the selection.');
             study=fs_course_study(route,timing,candidates,folder, ...
-                Backend=string(backend.Value),Profile=string(profile.Value));
+                Backend=string(backend.Value),Profile=string(profile.Value),EnergyLimit_kJ=limit);
             fs_study_app(folder);
             status.Text=sprintf('%d of %d designs feasible. %s',nnz(study.Feasible),height(study),folder);
         catch problem

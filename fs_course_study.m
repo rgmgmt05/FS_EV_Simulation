@@ -1,5 +1,5 @@
 function study=fs_course_study(routeFile,eventFile,candidates,folder,opts)
-% Score a finite set of vehicle designs on one course and rank its trade-offs.
+% Score a finite set of vehicle designs on one event and rank its trade-offs.
 arguments
     routeFile (1,1) string
     eventFile (1,1) string
@@ -22,17 +22,24 @@ for name=names
         'Design parameter %s must contain one finite double per case.',name);
 end
 assert(height(unique(candidates))==height(candidates),'Remove duplicate design candidates.');
-fsd.readCourse(routeFile);
 event=jsondecode(fileread(eventFile));
-assert(ismember(string(event.event),["autocross","skidpad","endurance"]), ...
-    'Choose an autocross, skidpad or endurance event document.');
+eventType=string(event.event);
+assert(ismember(eventType,["acceleration","autocross","skidpad","endurance"]), ...
+    'Choose a supported competition event document.');
+straight=eventType=="acceleration";
+if straight
+    assert(routeFile=="" && isnan(opts.Duration), ...
+        'Standing 75 m acceleration uses its standard full-horizon maneuver.');
+else
+    fsd.readCourse(routeFile);
+end
 folder=fsd.outputFolder(folder);
 reserved=fullfile(folder,["route.csv","event.json","study.json","candidates.csv","study.csv"]);
 assert(isempty(dir(fullfile(folder,'case-*'))) && ~any(isfile(reserved) | isfolder(reserved)), ...
     'fsd:StudyOutputExists','Use a different output folder to preserve existing study files.');
 studyRoute=fullfile(folder,'route.csv');
 studyEvent=fullfile(folder,'event.json');
-copyfile(routeFile,studyRoute);
+if ~straight, copyfile(routeFile,studyRoute); end
 copyfile(eventFile,studyEvent);
 metadata=struct('event',string(event.event),'profile',opts.Profile,'backend',opts.Backend, ...
     'energy_limit_kj',opts.EnergyLimit_kJ,'requested_duration_s',opts.Duration, ...
@@ -49,13 +56,25 @@ energy=elapsed;
 for i=1:n
     caseFolder=fullfile(folder,ids(i));
     fprintf('Scoring design %d of %d (%s)\n',i,n,opts.Backend);
-    [~,~]=fs_course_run(studyRoute,caseFolder,Profile=opts.Profile,Backend=opts.Backend, ...
-        Parameters=table2struct(candidates(i,:)),Duration=opts.Duration);
-    score=fsd.scoreTrace(fullfile(caseFolder,'trace.csv'),studyEvent,fullfile(caseFolder,'score.json'));
+    design=table2struct(candidates(i,:));
+    if straight
+        score=fs_event_run(eventType,caseFolder,Profile=opts.Profile,Backend=opts.Backend, ...
+            Parameters=design,CourseFile=studyEvent);
+        if isscalar(score.time_75m_s)
+            elapsed(i)=score.time_75m_s;
+            penalty(i)=0;
+        end
+    else
+        [~,~]=fs_course_run(studyRoute,caseFolder,Profile=opts.Profile,Backend=opts.Backend, ...
+            Parameters=design,Duration=opts.Duration);
+        score=fsd.scoreTrace(fullfile(caseFolder,'trace.csv'),studyEvent,fullfile(caseFolder,'score.json'));
+        if isfield(score,'elapsed_s'), elapsed(i)=score.elapsed_s; end
+        if isfield(score,'cone_penalty_s'), penalty(i)=score.cone_penalty_s; end
+    end
     status(i)=score.status;
-    if isfield(score,'elapsed_s'), elapsed(i)=score.elapsed_s; end
-    if isfield(score,'cone_penalty_s'), penalty(i)=score.cone_penalty_s; end
-    if isfield(score,'net_pack_energy_j'), energy(i)=score.net_pack_energy_j/1000; end
+    if isfield(score,'net_pack_energy_j') && isscalar(score.net_pack_energy_j)
+        energy(i)=score.net_pack_energy_j/1000;
+    end
 end
 penalized=elapsed+penalty;
 feasible=status=="COMPLETE" & isfinite(penalized) & isfinite(energy) & energy<=opts.EnergyLimit_kJ;

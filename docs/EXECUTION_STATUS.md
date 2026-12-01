@@ -62,6 +62,15 @@ The maximum Lite K&C differences were 1.92e-9 rad camber, 1.14e-8 rad toe
 and 2.34e-10 m damper stroke over ±65 mm of imposed hub travel. Peak new
 cgroup charge was 2405 MiB.
 
+The [Full refinement run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46573757791)
+completed the three braking histories but failed initial-state acceptance.
+Simscape relaxed the native driveline targets during initialization.
+The body and four road wheels started at the requested speed, while the
+upstream rotor started at 13.34 rad/s instead of 410.65 rad/s. Do not use
+these braking traces for convergence or design comparisons. The isolated
+`native-startup` fixture checks rotor-target and unlocked-sun alternatives
+with zero external commanded torque.
+
 The [three-profile Lite refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542844092)
 passed StepSteer and SplitMu at three step sizes for each profile. Reported
 histories include wheel speeds, LSD slip, SOC and terminal energy. Acceleration

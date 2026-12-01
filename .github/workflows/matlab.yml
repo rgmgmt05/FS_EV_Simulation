@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
 
 permissions:
   contents: read
@@ -137,7 +137,8 @@ jobs:
           "full-corner-fl","full-corner-fr","full-corner-rl","full-corner-rr"],
           "native-full-refinement":["full-refine-stepsteer","full-refine-splitmu",
           "full-refine-braking","full-contact-recovery"],
-          "native-full-75m":["full-acceleration75"]}')[inputs.scope] }}
+          "native-full-75m":["full-acceleration75"],
+          "native-startup":["start-rest","start-stock","start-locked-rotor","start-unlocked-left-sun"]}')[inputs.scope] }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -145,7 +146,7 @@ jobs:
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: R2025bU1
-          products: Simulink Simscape Simscape_Multibody ${{ (startsWith(matrix.partition, 'full-') || matrix.partition == 'driveline' || matrix.partition == 'validation-suite') && 'Stateflow Simscape_Driveline' || '' }}
+          products: Simulink Simscape Simscape_Multibody ${{ (startsWith(matrix.partition, 'full-') || startsWith(matrix.partition, 'start-') || matrix.partition == 'driveline' || matrix.partition == 'validation-suite') && 'Stateflow Simscape_Driveline' || '' }}
       - uses: matlab-actions/run-command@v3
         timeout-minutes: 15
         with:
@@ -159,6 +160,8 @@ jobs:
             elseif startsWith(partition,"full-"), fs_gate_b(partition);
             elseif partition=="validation-suite", fs_validation_suite();
             elseif partition=="driveline", fs_gate_b("smoke");
+            elseif startsWith(partition,"start-"),
+            verify_gate_b1_start("results/native-assembly",extractAfter(partition,"start-"));
             else, verify_gate_b2_geometry("results/native-assembly",partition,true);
             end;
       - name: Score Full and Lite independently at 75 m

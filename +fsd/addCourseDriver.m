@@ -10,11 +10,21 @@ add_block("simulink/Discrete/Unit Delay",model+"/Course_Cursor", ...
     'SampleTime','0.02','InitialCondition','0','Position',[103 159 151 185]);
 source=fullfile(folder,"courseDriver.m");
 includes=fullfile(folder,"courseCommand.m");
+commandWidth=14;
 if full
     includes=[source includes];
     source=fullfile(folder,"fullCourseDriver.m");
+    commandWidth=18;
 end
-fsd.chart(model,name,source,c,[218 63],includes);
+path=fsd.chart(model,name,source,c,[218 63],includes);
+chart=find(sfroot,'-isa','Stateflow.EMChart','Path',char(path));
+% Fix the interface dimensions before Simulink resolves the feedback loop.
+symbols=["x","prior","route","p","command","progress"];
+sizes=["34","1",string(mat2str(size(route))),string(numel(c.parameters.value)),string(commandWidth),"1"];
+for i=1:numel(symbols)
+    data=find(chart,'-isa','Stateflow.Data','Name',char(symbols(i)));
+    data.Props.Array.Size=char(sizes(i));
+end
 fsd.line(model,stateSignal,"Course_Plant_Sample/1");
 fsd.line(model,"Course_Plant_Sample/1",name+"/1");
 fsd.line(model,"Course_Cursor/1",name+"/2");

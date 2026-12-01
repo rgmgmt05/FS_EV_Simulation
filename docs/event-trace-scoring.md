@@ -75,8 +75,8 @@ fs_course_run("auto-route.csv","results/auto-alternative",Profile="Comparison")
 
 Select `Backend="Simulink"` for the generated reduced diagram or
 `Backend="Full"` for native Multibody and Driveline. Full uses the Detailed
-profile. These calls build separate course diagrams in the output folders
-and leave the normal maneuver model available.
+profile. These calls build separate course diagrams in the output folders.
+The design app displays native runs using the logged chassis and hub frames.
 
 ```shell
 python -B tools/score_events.py results/auto-nominal/trace.csv config/events/autocross-synthetic.json > results/auto-nominal/score.json

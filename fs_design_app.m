@@ -8,7 +8,7 @@ scenarios=readtable(fullfile(root,'config','scenarios.csv'),'Delimiter',',','Tex
 profiles=readtable(fullfile(root,'config','profiles.csv'),'Delimiter',',','TextType','string');
 baseline=fs_config("Baseline","Bump");
 defaults=baseline.p;
-fig=uifigure('Name','FS EV | Lite34 design comparison','Position',[80 80 1160 740]);
+fig=uifigure('Name','FS EV | vehicle design comparison','Position',[80 80 1160 740]);
 layout=uigridlayout(fig,[6 2]);
 layout.RowHeight={40,40,'2x','1x',36,26};
 bar=uigridlayout(layout,[1 8]); bar.Layout.Column=[1 2];
@@ -135,14 +135,22 @@ if ~isempty(files), refresh(); restoreSetup(); end
         data=load(file,'r','c');
         assert(isfield(data,'r') && isfield(data,'c') && ...
             all(isfield(data.r,{'states','time','vehicle','tires','battery','kinematics','suspension'})) && ...
-            all(isfield(data.c,{'p','profile','scenario'})), 'Expected a Lite34 r,c MAT file.');
+            all(isfield(data.c,{'p','profile','scenario'})), 'Expected a vehicle replay MAT file with r and c.');
         r=data.r; t=r.time(:);
+        native=isfield(r,'hubMotion');
+        columns=20+4*double(native);
         assert(numel(t)>=2 && t(1)==0 && all(diff(t)>0) && all(isfinite(t)) && ...
             isequal(size(r.states),[numel(t) 34]) && isequal(size(r.tires),[numel(t) 24]) && ...
             size(r.vehicle,1)==numel(t) && size(r.vehicle,2)>=5 && ...
             size(r.battery,1)==numel(t) && size(r.battery,2)>=4 && ...
-            isequal(size(r.kinematics),[numel(t) 20]) && isequal(size(r.suspension),[numel(t) 20]), ...
-            'Invalid Lite34 replay channels.');
+            isequal(size(r.kinematics),[numel(t) columns]) && isequal(size(r.suspension),[numel(t) 20]), ...
+            'Invalid replay channels.');
+        if native
+            assert(all(isfield(r,{'chassisMotion','nativeWrench'})) && ...
+                isequal(size(r.hubMotion),[numel(t) 72]) && ...
+                isequal(size(r.chassisMotion),[numel(t) 18]) && isequal(size(r.nativeWrench),[numel(t) 24]), ...
+                'Invalid native Multibody replay channels.');
+        end
         runs{i}=r; configs{i}=data.c;
         inspectorIDs(i)=nan;
     end
@@ -170,6 +178,7 @@ if ~isempty(files), refresh(); restoreSetup(); end
         maneuver=c.scenario;
         if isfield(r,'options') && isfield(r.options,'RouteName'), maneuver=r.options.RouteName; end
         label=sprintf('%c %s/%s %.0f N/m',64+n,c.profile,maneuver,c.p.springF);
+        if isfield(r,'backend'), label=sprintf('%s (%s)',label,r.backend); end
     end
     function refresh()
         replayTime=slider.Value;
@@ -193,7 +202,7 @@ if ~isempty(files), refresh(); restoreSetup(); end
             shape.body=patch(scene,nan(4,1),nan(4,1),nan(4,1),palette(n,:),'FaceAlpha',0.4);
             shape.rims=plot3(scene,nan,nan,nan,'Color',palette(n,:),'LineWidth',2);
             shape.force=quiver3(scene,zeros(4,1),zeros(4,1),zeros(4,1), ...
-                zeros(4,1),zeros(4,1),zeros(4,1),0,'Color',palette(n,:));
+                zeros(4,1),zeros(4,1),zeros(4,1),0,'Color',palette(n,:),'Tag',"ReplayForces"+n);
             artists{n}=shape;
         end
         units={'N','N','N','N','m/s','rad/s','W','mm','%','kJ'};
@@ -230,7 +239,11 @@ if ~isempty(files), refresh(); restoreSetup(); end
             end
             set([shape.body shape.rims shape.force],'Visible','on');
             [~,j]=min(abs(r.time-slider.Value));
-            pose=fsd.liteReplayPose(r,p,j);
+            if isfield(r,'hubMotion')
+                pose=fsd.nativeReplayPose(r,p,j);
+            else
+                pose=fsd.liteReplayPose(r,p,j);
+            end
             set(shape.body,'XData',pose.body(:,1),'YData',pose.body(:,2),'ZData',pose.body(:,3));
             set(shape.rims,'XData',pose.rims(:,1),'YData',pose.rims(:,2),'ZData',pose.rims(:,3));
             set(shape.force,'XData',pose.contact(:,1),'YData',pose.contact(:,2),'ZData',pose.contact(:,3), ...

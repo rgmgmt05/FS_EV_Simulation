@@ -380,6 +380,33 @@ jobs:
             results/course/course-controller-tests.txt
             results/native-assembly/*.log
 
+  simulink-course-review:
+    needs: simulink-course
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MATLAB-*-synthetic-course
+          path: results/course-artifacts
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink
+      - name: Start isolated virtual display
+        run: bash tools/start_ci_display.sh
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 10
+        with:
+          command: addpath('tools'); verify_course_comparison("results/course-artifacts","results/course-review");
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MATLAB-Simulink-Full-course-comparison
+          path: results/course-review/
+
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'
     runs-on: ubuntu-24.04
@@ -393,19 +420,7 @@ jobs:
           release: R2025bU1
           products: Simulink
       - name: Start isolated virtual display
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb x11-utils
-          Xvfb :99 -screen 0 1440x900x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
-          for attempt in {1..15}; do
-            if xdpyinfo -display :99 >/dev/null 2>&1; then
-              echo 'DISPLAY=:99' >> "$GITHUB_ENV"
-              exit 0
-            fi
-            sleep 1
-          done
-          cat "$RUNNER_TEMP/xvfb.log"
-          exit 1
+        run: bash tools/start_ci_display.sh
       - uses: matlab-actions/run-command@v3
         timeout-minutes: 10
         with:

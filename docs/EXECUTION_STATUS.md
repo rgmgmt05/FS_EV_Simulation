@@ -1,5 +1,13 @@
 # Execution status
 
+The first [sampled course driver job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46624468495)
+failed to compile the Full diagram because Simulink could not infer signal
+dimensions through the controller feedback loop. The candidate now declares
+the controller port sizes and aligns sampled commands to the plant log using
+zero-order hold. Hosted transient and independent scoring checks cover these
+changes. The paired replay check also reads the four logged tyre forces from
+the Full plant and compares them with the forces shown in the design app.
+
 The first [public Octave regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509239)
 passed. The table lookup fixture differed from the reference by at most
 4.10e-12 in the logged history and 7.28e-12 in the motor cases. The same

@@ -42,8 +42,12 @@ in=in.setModelParameter('StopTime',num2str(c.duration),'FixedStep',num2str(step,
 logDecimation=num2str(max(1,round(0.010/step)));
 sinks=find_system(model,'SearchDepth',1,'BlockType','ToWorkspace');
 for i=1:numel(sinks)
-    if ~strcmp(get_param(sinks{i},'Decimation'),logDecimation)
-        in=in.setBlockParameter(sinks{i},'Decimation',logDecimation);
+    decimation=logDecimation;
+    if ~isempty(opts.Route) && strcmp(get_param(sinks{i},'VariableName'),'environment')
+        decimation='1';
+    end
+    if ~strcmp(get_param(sinks{i},'Decimation'),decimation)
+        in=in.setBlockParameter(sinks{i},'Decimation',decimation);
     end
 end
 out=sim(in);
@@ -55,11 +59,15 @@ dimensions=[34 9 14 24 20 20 6 2 2 9 4 12 4 4 3];
 for i=1:numel(names)
     sig=out.get(names{i});
     n=numel(sig.Time);
-    assert(isequal(r.time,sig.Time(:)),'Times differ in %s.',names{i});
     if sig.IsTimeFirst
         samples=reshape(sig.Data,n,[]);
     else
         samples=reshape(sig.Data,[],n).';
+    end
+    if ~isempty(opts.Route) && strcmp(names{i},'environment')
+        samples=fsd.alignCourseCommand(sig.Time,samples,r.time);
+    else
+        assert(isequal(r.time,sig.Time(:)),'Times differ in %s.',names{i});
     end
     assert(size(samples,2)==dimensions(i),'Unexpected logged size for %s.',names{i});
     r.(names{i})=samples;

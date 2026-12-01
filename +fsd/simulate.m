@@ -35,7 +35,8 @@ elseif scenario=="Static" || startsWith(scenario,"Corner_") || scenario=="LostCo
 else
     c=fsd.config(scenario,overrides);
 end
-if hasVariable(workspace,'CourseRoute')
+onCourse=hasVariable(workspace,'CourseRoute');
+if onCourse
     assert(scenario=="Acceleration",'The Full course driver requires the standing scenario.');
     c=fsd.courseScenario(c,getVariable(workspace,'CourseRoute'),settings.Duration);
 elseif ~isnan(settings.Duration)
@@ -104,8 +105,12 @@ for name=keys
     else
         data=reshape(signal.Data,[],count).';
     end
-    assert(isequal(signal.Time(:),out.states.Time(:)),'Signal %s reported on a different time grid.',name);
-    r.(name)=data(ix,:);
+    if onCourse && name=="environment"
+        r.(name)=fsd.alignCourseCommand(signal.Time,data,t);
+    else
+        assert(isequal(signal.Time(:),out.states.Time(:)),'Signal %s reported on a different time grid.',name);
+        r.(name)=data(ix,:);
+    end
     assert(all(isfinite(r.(name)),'all'),'Non-finite values in %s',name);
 end
 r.differential=[r.nativeOmega(:,4:5),r.nativeOmega(:,4)-r.nativeOmega(:,5)];

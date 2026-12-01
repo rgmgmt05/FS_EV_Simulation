@@ -715,15 +715,26 @@ jobs:
         with:
           release: R2025bU1
       - uses: matlab-actions/run-command@v3
+        continue-on-error: true
         timeout-minutes: 10
         with:
           command: addpath('tools'); verify_delivery_windows("results/delivery-windows");
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run the official licensed MATLAB Action inside the watchdog
+        shell: pwsh
+        run: |
+          $bundle = Join-Path (Split-Path $env:RUNNER_WORKSPACE) '_actions/matlab-actions/run-command/v3/dist/index.js'
+          python -B tools/verify_windows_action_guard.py $bundle results/delivery-windows-action
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: MATLAB-delivery-windows-watchdog
           path: |
             results/delivery-windows/*.txt
+            results/delivery-windows-action/verification.json
+            results/delivery-windows-action/*/runtime.txt
             results/session-gate-b/*/evidence.json
             results/session-gate-b/*/progress.json
 

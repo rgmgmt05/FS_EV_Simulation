@@ -128,11 +128,9 @@ bump/rebound and contact-loss cases.
 
 | Evidence | Status |
 |---|---|
-| Pinned Gate A host suite | Verified and archived |
-| B1 pinned in a prior synthetic run | Host 59/59 PASS with initialization discrepancy documented |
-| Revised Braking initialization | Host simulation ran on `pre-migration revision`. Initial speed and energy checks failed. |
-| B2 port unit and movable-fixture simulation | R2025b Update 1 PASS (historical evidence) |
-| B2 four-corner model generation | PASS. The archived SLX has 151 physical connections. |
-| B2 Full compilation | Interrupted during Simulink diagram update under host memory pressure. |
-| Native full-vehicle mechanical and time-history acceptance | Pending Full compilation. |
-| Measured-car correlation | NOT RUN |
+| Gate A | The [guarded validation suite](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46544424581) passed 81 reduced vehicle groups and both standalone native rig families. |
+| Native driveline | The [native drivetrain smoke](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46543549405) completed its 2 s acceleration with independent energy accounting. |
+| Production initialization | [Rest and 18 m/s](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576373163) met the shaft speed, twist and rotor energy checks. |
+| B2 Full | [Generation, static settling, 2 s acceleration and the four-corner K&C sweep](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576373067) passed on R2025b Update 1. |
+| Full coupling and time histories | [Each corner, spring rate, and LSD preload](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576372830) and the [three step-size studies and contact recovery](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576373481) passed. The [75 m comparison](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576372854) completed with the configured travel limits. |
+| Measured-car correlation | BLOCKED_DATA. |

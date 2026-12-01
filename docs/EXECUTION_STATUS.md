@@ -17,7 +17,7 @@ The [native port job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/
 passed unit checks and simulated the isolated native subsystem. MATLAB jobs
 now select Ubuntu 24.04 explicitly to match the R2025b support matrix.
 
-The [guarded acceptance suite](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46544424581)
+The [guarded acceptance suite](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46577037621)
 ran `fs_project()` with all 81 current test groups passing, followed by the
 native Driveline bench and the front and rear Multibody K&C rigs. All three
 families completed in one clean R2025b job.
@@ -85,6 +85,11 @@ passed at rest and at 18 m/s. The
 [repeated Full refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576373481)
 passed three maximum step sizes for Braking, StepSteer and SplitMu, and the
 separate contact loss and recovery test passed.
+The [Full causality jobs](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576372830)
+passed individual road steps at all four corners, both LSD preload cases,
+the zero-motor and disconnected-load controls, and the preload-matched
+front spring sweep. The soft and stiff cases differed by 38.85 N RMS front
+spring force and 0.609 mm RMS body heave in the post-bump window.
 
 The [first instrumented Full 75 m run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46575080652)
 crossed 75 m in 5.207 s. The 8 s history failed the travel gate because both
@@ -97,6 +102,9 @@ passed the full 8 s physical checks, with peak hub compression 46.93 mm.
 Full crossed 75 m in 5.207 s at 27.987 m/s and 194.140 kJ. Matched
 Lite Detailed crossed in 5.231 s at 28.122 m/s and 193.582 kJ. The
 independent scorer interpolated the crossing and integrated terminal power.
+The [aggregate Full suite](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46577182221)
+covers all eight named driver scenarios and matched Baseline histories
+under the same resource cap.
 
 The [three-profile Lite refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542844092)
 passed StepSteer and SplitMu at three step sizes for each profile. Reported
@@ -136,7 +144,7 @@ imports. Its artifact contains a screenshot of the app.
 | Lite34 solver, component profile selection and sampled route control | Implemented and simulated across eight scenarios and three profiles in MATLAB and Octave. |
 | Table lookup optimization | Compared with the prior interpolation in a clean checkout. See the per-history errors and fixture timings above. |
 | Design UI and replay | A/B setup editing, synchronized 3D replay, damper travel, SOC, terminal energy and Data Inspector import are implemented. The R2025b display fixture passed with the synthetic Bump runs. |
-| Native Full | Isolated port checks and chassis, single-corner, axle and four-corner assembly passed. The integrated Full Simulink diagram compiled, settled statically, simulated 2 s of acceleration and passed the four-corner K&C sweep. Longer transients and dynamic cross-fidelity verification are tracked separately. |
+| Native Full | Compiled and simulated. Full passed static settling, four-corner K&C, 75 m, corner steps and contact recovery, spring and LSD causality and three solver-resolution studies. The aggregate eight-scenario suite has separate evidence. |
 | Event assessment | 75 m and directed-gate skidpad passed prior public checks. A synthetic closed-loop autocross comparison and two timed ASE simulator endurance laps passed in R2025b. Surveyed wheel-envelope eligibility and the actual competition course and distance remain separate inputs. |
 | Measurement validation | BLOCKED_DATA. Public examples use synthetic data. |
 

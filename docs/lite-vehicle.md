@@ -105,22 +105,15 @@ Student event laps. No measured setup or vehicle telemetry is used.
    requested horizons. The public full-duration job reproduces the scenario matrix.
    This is synthetic time-horizon completion, not full event-course laps.
 
-## Remaining engineering gates
+## Verified scope and remaining work
 
-The separate closed-loop course evidence (historical evidence) supersedes the original open-loop benchmarks for ASE lap timing and geometric skidpad completion. The matched Bump comparison (historical evidence) records independently evaluated wheel impulse/work and a spring design change. Native Full and measurement gates remain open.
+All eight scenarios and three Lite profiles completed their full prescribed
+horizons in MATLAB and Octave. The Lite refinement jobs checked steering and
+split friction across those profiles. The public closed-loop tests separately
+scored the geometric skidpad, synthetic autocross designs and JSAE ASE
+simulator endurance. The matched Full 75 m comparison used the Lite
+Detailed profile. See the [execution record](EXECUTION_STATUS.md).
 
-- Extend the recorded eight Baseline horizons to Detailed and Comparison
-  and independently verify all three profiles; quantify timestep
-  refinement, controller tracking and force/power defects.
-- Maintain a physical ledger for force and torque crossing tire,
-  suspension, wheel, shaft, differential, motor and chassis interfaces.
-- Convert the competition scenarios into actual 75 m, full skidpad,
-  closed-loop autocross and endurance track completion metrics.
-- Separately compile, simulate and compare the high-fidelity Simscape
-  Multibody Full, including front/rear hardpoint and rocker forces.
-- Import team data and validate against independent measured logs;
-  current numbers are **synthetic**, not a predictive digital twin.
-
-This new Lite pathway **does not require stopping the user's browser or
-running MATLAB on the currently memory-constrained Windows laptop**.
-The full-horizon Octave workflows run on GitHub-hosted Ubuntu resources.
+Extend comparisons to further native maneuvers and use surveyed course
+boundaries where available. Calibrate and evaluate the model on independent
+measured logs before making predictions for a specific vehicle.

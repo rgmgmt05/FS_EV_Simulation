@@ -40,12 +40,17 @@ A generated `.slx` or standalone Multibody rig is a **partial milestone**. A sof
 4. Open native models only through the guarded admission and process supervision.
 5. For a direct executable startup failure (`File system inconsistency`): isolate a minimal guarded `matlab.exe -batch` job with environment, preference/temp/cache-path diagnostics and exit status. Prove direct startup before a Full test. Keep heavy local MATLAB Agent calls out of the hot path until process ownership is controlled.
 6. Test watchdog with one tiny real MATLAB job, including timeout/cleanup, and retain the passing Python Windows tests.
-7. Disable automatic Multibody Explorer on Full updates. This is already in `fs_build_detailed.m` on this branch; it is a **source-only change** pending a real R2025b check. Do not assume Explorer was the dominant cause of high RAM.
-8. Use R2025b `sldiagnostics` for generated diagrams and `compile(mechanism)` and `computeState` for staged assembly. The hosted `native-assembly` workflow proceeds from the isolated port fixture to the chassis and separate front and rear corners. Qualify these partitions under the hosted memory cap before expanding the scope.
+7. Keep automatic Multibody Explorer disabled on Full updates. The hosted
+   Full compile and simulation preserved the headless model setting.
+8. Use R2025b `sldiagnostics` for generated diagrams and `compile(mechanism)` and
+   `computeState` for staged assembly. The hosted workflow qualified the
+   isolated ports, chassis, separate corners, pairs, four-corner chassis and
+   Full compile under the resource cap. Use the matching scoped jobs for regressions.
 
 ## M0/M1: Full compilation diagnosis and system proof
 
-Start with unit/fixture results already archived: port unit and movable-fixture simulation PASS, Full model **generation** PASS. Full **diagram update** was interrupted; Full transient and load-bearing performance are NOT PASS.
+Start with the [execution record](EXECUTION_STATUS.md). It lists the generated,
+compiled, simulated and physically checked scopes and their exact hosted runs.
 
 A. Map architecture from physical-conserving ports and logs: 6-DOF chassis ownership, 4 independent suspension corners, five force/moment filters, actual spring/rocker/tire forces, 2 rear mechanical shaft/wheel states. Check no duplicate energy source and sign-convention agreement.
 

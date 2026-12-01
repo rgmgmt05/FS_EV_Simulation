@@ -9,6 +9,9 @@ validation and execution. Run reduced MATLAB and Simulink checks on PRs.
 Run synthetic batches on official MATLAB Actions when local resources are
 scarce. Use licensed local MATLAB for SATK inspection and interactive checks.
 
+Use the [R2025b delivery acceptance](DELIVERY_PLAN.md) for the integrated
+workbench, package construction and independent clean-folder verification.
+
 | Independent work | Acceptance | Integration dependency |
 |---|---|---|
 | Lite34 design runs | Eight scenarios × three profiles, independent balances, negative controls and history refinement | No native compile |

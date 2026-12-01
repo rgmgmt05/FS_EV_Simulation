@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui, delivery-events, delivery-models]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui, delivery-events, delivery-models, delivery-workbench]
 
 permissions:
   contents: read
@@ -618,6 +618,30 @@ jobs:
           path: |
             models/*.slx
             results/delivery-models/*.txt
+
+  delivery-workbench:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'delivery-workbench'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink
+      - name: Start isolated virtual display
+        run: bash tools/start_ci_display.sh
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 15
+        with:
+          command: addpath('tools'); verify_delivery_workbench("results/delivery-ui","source");
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-delivery-workbench
+          path: results/delivery-ui/*.png
 
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'

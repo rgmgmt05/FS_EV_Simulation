@@ -1,4 +1,4 @@
-function result = initialTargets(model,omega)
+function result = initialTargets(model,omega,rotorOmega)
 % Capture the active target configuration after mask evaluation for this start.
 path=model+"/Native_Driveline/";
 blocks=["Rotor_Inertia";"Carrier_Inertia";"RL_Sun_Inertia";"RR_Sun_Inertia"; ...
@@ -14,7 +14,16 @@ for i=1:numel(blocks)
     if enabled(i)
         priority(i)=string(get_param(block,[name '_priority']));
         expr=string(get_param(block,name));
-        if expr=="RearInitialOmega", target(i)=omega; else, target(i)=str2double(expr); end
+        if expr=="RearInitialOmega"
+            target(i)=omega;
+        elseif expr=="RotorInitialOmega"
+            if nargin<3
+                rotorOmega=evalin(get_param(model,'ModelWorkspace'),'RotorInitialOmega');
+            end
+            target(i)=rotorOmega;
+        else
+            target(i)=str2double(expr);
+        end
         assert(isfinite(target(i)),'Unresolved initial target %s in %s.',expr,block);
     end
 end

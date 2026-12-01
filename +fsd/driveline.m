@@ -1,5 +1,6 @@
-function graph = driveline(model,lossless,c)
+function graph = driveline(model,lossless,c,seedSpeeds)
 % Simscape rotational graph with measured through torques and independent inertias.
+if nargin<4, seedSpeeds=~lossless; end
 parent=model+"/Native_Driveline";
 add_block('built-in/Subsystem',parent,'Position',[1000 420 1225 540]);
 load_system('fl_lib'); load_system('nesl_utility'); load_system('sdl_lib');
@@ -25,6 +26,9 @@ solver=put(utility+"Solver Configuration","Solver");
 physical(ground,one(ground),solver,one(solver));
 motor=actuator("Motor",1);
 rotor=put(foundation+"Inertia","Rotor_Inertia",'inertia',n(p.motorJ));
+if seedSpeeds
+    set_param(rotor,'w','RotorInitialOmega','w_specify','on','w_priority','High');
+end
 gearArguments={'ratio',n(p.gearRatio),'rotation_direction','sdl.enum.shaftOutputDirection.same'};
 if ~lossless
     gearArguments=[gearArguments {'friction_model','sdl.enum.gear_efficiencies_load.constant','efficiency',n(p.gearEta)}];
@@ -40,10 +44,11 @@ else
         'cd_ratio','1','force_preload','LSDPreload', ...
         'initial_state_locked','sdl.enum.initial_lock.locked');
 end
-% The two wheel inertias and carrier set independent speeds. The locked
-% initial clutch condition sets equal sun speeds without extra targets.
+% The rotor and independent road wheels own high-priority velocity targets.
+% A locked clutch sets equal sun speeds. Seed the dependent rates consistently.
 carrier=put(foundation+"Inertia","Carrier_Inertia",'inertia',n(p.diffJ), ...
     'w','RearInitialOmega','w_specify','on','w_priority','High');
+if seedSpeeds, set_param(carrier,'w_priority','Low'); end
 through("Motor_Out",motor,"R",rotor,"I",1);
 through("Gear_In",rotor,"I",gear,"B",2);
 through("Gear_Out",gear,"F",chain,"A",3);
@@ -57,7 +62,9 @@ for j=1:2
     tags=["RL","RR"];
     tag=tags(j);
     sun=put(foundation+"Inertia",tag+"_Sun_Inertia",'inertia',n(p.sideJ));
-    if lossless && j==1
+    if seedSpeeds
+        set_param(sun,'w','RearInitialOmega','w_specify','on','w_priority','Low');
+    elseif lossless && j==1
         % With the clutch removed, carrier speed and one sun set both outputs.
         set_param(sun,'w','RearInitialOmega','w_specify','on','w_priority','High');
     end

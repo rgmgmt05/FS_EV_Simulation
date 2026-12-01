@@ -75,7 +75,11 @@ the rest case passed. The locked rotor target and unlocked left sun target
 both failed to reach the required rotor speed at a moving start. The next
 isolated diagnostics test consistent low-priority seed values, removal of
 chain drag and the open lossless reference. Acceptance still checks the
-actual velocities, shaft twist, rotor energy and solver warnings.
+actual velocities, shaft twist, rotor energy and solver warnings. The
+[seeded locked-clutch trial](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46575499834)
+matched all 18 m/s startup targets without warnings. The production model
+now uses the high-priority rotor target with consistent low-priority
+carrier and sun seeds, delivered through SimulationInput for each case.
 
 The [first instrumented Full 75 m run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46575080652)
 crossed 75 m in 5.207 s. The 8 s history failed the travel gate because both

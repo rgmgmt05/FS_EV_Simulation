@@ -6,21 +6,22 @@ load_system('simulink');
 new_system(model);
 cleanup=onCleanup(@() close_system(model,0)); %#ok<NASGU>
 c=fsd.config("Braking");
-if targetMode=="rest"
+if endsWith(targetMode,"rest")
     c=fsd.config("Acceleration");
 end
 wheelOmega=c.initial(7)/c.p.radius;
 ratio=c.p.gearRatio*c.p.chainRatio;
 ws=get_param(model,'ModelWorkspace');
 assignin(ws,'RearInitialOmega',wheelOmega);
+assignin(ws,'RotorInitialOmega',wheelOmega*ratio);
 assignin(ws,'LSDPreload',c.native.preloadNominal);
 lossless=targetMode=="open-reference";
 assignin(ws,'ChainBearingDrag',c.native.chainBearingDrag*double(~lossless && targetMode~="zero-chain-drag"));
 assignin(ws,'ShaftInputFilter',c.native.shaftInputFilter);
-graph=fsd.driveline(model,lossless,c);
+graph=fsd.driveline(model,lossless,c,startsWith(targetMode,"production-"));
 native=model+"/Native_Driveline/";
 switch targetMode
-    case {"rest","stock","zero-chain-drag","open-reference"}
+    case {"rest","stock","zero-chain-drag","open-reference","production-rest","production-seeded"}
         % Keep the production targets without alteration.
     case {"locked-rotor","locked-seeded"}
         set_param(native+"Carrier_Inertia",'w_specify','off');
@@ -45,7 +46,7 @@ set_param(model,'Solver','ode15s','MaxStep','0.0002','RelTol','1e-5','StopTime',
     'ReturnWorkspaceOutputs','on','SaveTime','on','SaveOutput','off');
 save_system(model,fullfile(folder,model+".slx"));
 writetable(graph,fullfile(folder,'physical-ports.csv'));
-writetable(fsd.initialTargets(model,wheelOmega),fullfile(folder,'initial-targets.csv'));
+writetable(fsd.initialTargets(model,wheelOmega,wheelOmega*ratio),fullfile(folder,'initial-targets.csv'));
 fittedMode="Open reference";
 if ~lossless
     fittedMode=string(get_param(native+"Clutch_LSD",'initial_state_locked'));
@@ -86,7 +87,7 @@ writelines(messages,fullfile(folder,'initialization-warnings.txt'));
 assert(isempty(messages),'The fixture emitted initialization warnings.');
 assert(all(errorMagnitude<=tolerance),'The fixture exceeded the established initialization tolerances.');
 assert(max(abs(through(:,[1 10 11])),[],'all')<0.01,'A torque source applied a nonzero command.');
-if targetMode=="rest"
+if endsWith(targetMode,"rest")
     assert(max(abs(observed),[],'all')<0.05,'The zero-speed fixture failed to remain at rest.');
 end
 fprintf('PASS %s zero-command startup and 0.02 s simulation\n',targetMode);

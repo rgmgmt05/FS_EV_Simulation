@@ -7,12 +7,12 @@ carrier speed of 77.922 rad/s, gear output speed of 264.935 rad/s and rotor
 speed of 410.649 rad/s. The original measured carrier and rotor speeds were
 5.064 and 26.689 rad/s, respectively.
 
-The two rear wheel speeds and the carrier speed are high-priority targets.
-A locked initial LSD clutch sets zero differential speed at a symmetric start.
-The clutch friction law can subsequently slip. The open lossless reference
-uses one independent sun speed target. Both compliant shafts target zero
-initial twist. The gear and chain determine the rotor and intermediate speeds
-from the carrier. No redundant rotor or second sun target is imposed.
+The two independent rear wheels and the motor rotor have high-priority
+absolute speed targets. The carrier and both sun inertias use consistent
+low-priority speed seeds. A locked initial LSD clutch sets equal sun speeds
+and its friction law permits slip during the transient. Both compliant
+shafts target zero initial twist. The open lossless reference retains the
+carrier and one independent sun high-priority target.
 
 Run the isolated host check in ordinary Windows PowerShell:
 
@@ -27,4 +27,7 @@ diagnostics, energy traces and actuator-lag sensitivity. It runs Braking at
 both actuator filtering stages. The nominal series also measures coast.
 Documented thresholds are engineering checks for the synthetic configuration.
 
-Status of the revised initialization and re-run of the B1 regression: **NOT RUN**.
+In the [isolated seeded trial](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46575499834),
+the measured startup speeds, shaft twists and rotor energy met the requested
+values with no initialization warnings. `native-production-startup` verifies
+the generator's same setup at rest and at the 18 m/s rolling start.

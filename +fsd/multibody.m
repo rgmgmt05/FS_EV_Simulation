@@ -116,7 +116,7 @@ for i=active
         transition=fliplr(transition);
     end
     block=model+"/"+corners(i)+"_Lower_Hinge";
-    limits=["RzLowerLimit","RzUpperLimit"];
+    limits=["LowerLimit","UpperLimit"];
     for j=1:2
         name=limits(j);
         set_param(block,name+"Specify",'on', ...

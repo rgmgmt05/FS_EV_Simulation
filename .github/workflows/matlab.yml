@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
 
 permissions:
   contents: read
@@ -139,7 +139,8 @@ jobs:
           "full-refine-braking","full-contact-recovery"],
           "native-full-75m":["full-acceleration75"],
           "native-startup":["start-rest","start-stock","start-locked-rotor","start-unlocked-left-sun"],
-          "native-startup-diagnostics":["start-locked-seeded","start-zero-chain-drag","start-open-reference"]}')[inputs.scope] }}
+          "native-startup-diagnostics":["start-locked-seeded","start-zero-chain-drag","start-open-reference"],
+          "native-production-startup":["start-production-rest","start-production-seeded"]}')[inputs.scope] }}
     steps:
       - uses: actions/checkout@v4
         with:

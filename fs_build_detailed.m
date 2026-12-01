@@ -36,6 +36,7 @@ assignin(ws,'MotorMap',c.motorMap);
 assignin(ws,'ReducedInitial',c.initial([1:22 25:30]));
 assignin(ws,'ElectricalInitial',[c.initial(21:22);c.initial(25:30)]);
 assignin(ws,'RearInitialOmega',c.initial(23));
+assignin(ws,'RotorInitialOmega',c.initial(23)*c.p.gearRatio*c.p.chainRatio);
 assignin(ws,'BodyInitialSpeed',c.initial(7));
 assignin(ws,'LSDPreload',c.native.preloadNominal);
 assignin(ws,'ChainBearingDrag',c.native.chainBearingDrag*double(~lossless));

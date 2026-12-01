@@ -134,7 +134,8 @@ assert(all(record.Status=="PASS"),'One or more Gate B tests failed. Review %s.',
             status(name+" run","PASS",compose("%g s, %d points",raw.time(end),numel(raw.time)));
             initial=fsd.initialState(raw,cfg);
             writetable(initial,fullfile(folder,name+"-initial-state.csv"));
-            targets=fsd.initialTargets(target,cfg.initial(23));
+            rotorOmega=cfg.initial(23)*cfg.p.gearRatio*cfg.p.chainRatio;
+            targets=fsd.initialTargets(target,cfg.initial(23),rotorOmega);
             writetable(targets,fullfile(folder,name+"-initial-targets.csv"));
             warnings=raw.startWarnings;
             if isempty(warnings), warnings="None"; end

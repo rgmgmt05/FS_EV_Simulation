@@ -78,10 +78,16 @@ def main():
     parser.add_argument("--laps", type=int, default=1)
     parser.add_argument("--speed-mps", type=float, default=6.0)
     parser.add_argument("--timing-json", type=Path, help="Write simulator timing gates for score_events.py")
+    parser.add_argument("--limits-json", type=Path, help="Attach endurance limits to the timing document")
     args = parser.parse_args()
-    rows, event = route_from_archive(args.archive, args.laps, args.speed_mps)
+    if args.limits_json and not args.timing_json:
+        parser.error("Endurance limits require a timing document")
     if args.timing_json and (args.timing_json.exists() or args.timing_json.resolve()==args.output.resolve()):
         parser.error("Timing and route require distinct new output files")
+    rows, event = route_from_archive(args.archive, args.laps, args.speed_mps)
+    if args.limits_json:
+        event["event"] = "endurance"
+        event["limits"] = json.loads(args.limits_json.read_text(encoding="utf-8"))
     with args.output.open("x", newline="", encoding="utf8") as handle:
         writer = csv.writer(handle)
         writer.writerow(("arc_m", "x_m", "y_m", "target_speed_mps"))

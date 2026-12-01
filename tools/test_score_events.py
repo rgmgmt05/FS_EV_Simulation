@@ -1,4 +1,6 @@
+import json
 import math
+from pathlib import Path
 import unittest
 
 from course_route import waypoints
@@ -96,11 +98,21 @@ class EventTests(unittest.TestCase):
         result = score(samples, config)
         self.assertEqual(result["status"], "COMPLETE")
         self.assertEqual(result["net_pack_energy_j"], 12000)
+        self.assertEqual(result["lap_net_pack_energy_j"], [6000, 6000])
         samples[2]["motor_temp_c"] = 110
         config["limits"]["energy_max_j"] = 10000
         result = score(samples, config)
         self.assertEqual(result["status"], "LIMIT_VIOLATION")
         self.assertEqual(result["limit_violations"], ["motor_temp_max_c", "energy_max_j"])
+
+    def test_endurance_overvoltage_is_detected(self):
+        config = event_config("endurance")
+        config["limits"]["voltage_max_v"] = 415
+        samples = circuit(2)
+        samples[3]["pack_voltage_v"] = 420
+        result = score(samples, config)
+        self.assertEqual(result["status"], "LIMIT_VIOLATION")
+        self.assertEqual(result["limit_violations"], ["voltage_max_v"])
 
     def test_generated_route_orders_skidpad_and_lowers_speed_to_zero(self):
         config = {"event": "skidpad"}
@@ -112,6 +124,16 @@ class EventTests(unittest.TestCase):
         result = score(ideal, config)
         self.assertEqual(result["status"], "COMPLETE")
         self.assertAlmostEqual(result["timed_right_s"], result["timed_left_s"])
+
+    def test_synthetic_autocross_route_crosses_the_gates_in_order(self):
+        source = Path(__file__).resolve().parents[1] / "config/events/autocross-synthetic.json"
+        config = json.loads(source.read_text(encoding="utf-8"))
+        route = waypoints(config, 6, 2)
+        ideal = [row(s / 6, x, y, speed) for s, x, y, speed in route]
+        result = score(ideal, config)
+        self.assertEqual(result["status"], "COMPLETE")
+        self.assertEqual(result["gates_completed"], 5)
+        self.assertEqual(result["off_course_samples"], 0)
 
     def test_route_rejects_invalid_speed_and_an_open_circuit(self):
         with self.assertRaisesRegex(ValueError, "positive"):

@@ -1,0 +1,12 @@
+{
+  "soc_min": 0.12,
+  "voltage_min_v": 265,
+  "voltage_max_v": 415,
+  "discharge_current_max_a": 168,
+  "regen_current_min_a": -75,
+  "pack_temp_max_c": 50,
+  "motor_temp_max_c": 112,
+  "inverter_temp_max_c": 80,
+  "power_max_w": 80000,
+  "energy_max_j": 18522000
+}

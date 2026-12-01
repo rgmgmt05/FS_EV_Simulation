@@ -20,8 +20,8 @@ end
 c=fs_config(profile,scenario,overrides);
 if isfield(options,'Route') && ~isempty(options.Route) && ~isfield(options,'Duration')
     route=options.Route;
-    assert(size(route,2)==4 && all(isfinite(route(:))) && mean(route(:,4))>0, ...
-        'Expected finite arc, x, y and target speed columns.');
+    fsd.validateCourse(route);
+    assert(any(route(:,4)>0),'Set Duration for a route with zero reference speed.');
     options.Duration=ceil(1.25*route(end,1)/mean(route(:,4))+8);
 end
 r=fsd.liteRun(c,options);

@@ -10,6 +10,8 @@ on:
       - tools/course_route.py
       - tools/score_events.py
       - '+fsd/lite*.m'
+      - '+fsd/courseCommand.m'
+      - '+fsd/validateCourse.m'
       - 'config/*.csv'
 permissions:
   contents: read

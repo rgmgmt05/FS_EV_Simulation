@@ -27,10 +27,8 @@ route=pick(options,'Route',[]);
 progress=0;
 heldCommand=[];
 if ~isempty(route)
-    assert(isempty(driverFcn) && size(route,2)==4 && size(route,1)>=2 && ...
-        all(isfinite(route(:))) && route(1,1)==0 && all(diff(route(:,1))>0) && ...
-        all(hypot(diff(route(:,2)),diff(route(:,3)))>0) && all(route(:,4)>=0), ...
-        'Route must contain increasing arc, x, y and nonnegative speed.');
+    assert(isempty(driverFcn),'Specify either a route or a driver function.');
+    fsd.validateCourse(route);
     if ~isfield(options,'X0')
         initial(1:2)=route(1,2:3);
         initial(6)=atan2(route(2,3)-route(1,3),route(2,2)-route(1,2));

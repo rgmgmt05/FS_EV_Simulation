@@ -110,8 +110,12 @@ if ~isempty(files), refresh(); restoreSetup(); end
     function loadRoute(~,~)
         [file,folder]=uigetfile('*.csv');
         if isequal(file,0), return; end
-        data=readtable(fullfile(folder,file));
-        route=data{:,{'arc_m','x_m','y_m','target_speed_mps'}};
+        try
+            route=fsd.readCourse(fullfile(folder,file));
+        catch problem
+            status.Text=problem.message;
+            return
+        end
         routeName=string(file); scenario.Enable='off';
         status.Text="Route loaded: "+routeName+" | standing start";
     end

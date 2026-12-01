@@ -29,3 +29,11 @@ verifyEqual(testCase,r.time(end),c.duration,'AbsTol',1e-12);
 verifyGreaterThan(testCase,m.Acceleration75m_s,4.5);
 verifyLessThan(testCase,m.Acceleration75m_s,6.0);
 end
+
+function testCourseCursorKeepsWindowAndEndpoint(testCase)
+route=[0 0 0 2;2 2 0 4;4 4 0 0];
+[steer,speed,arc]=fsd.courseCommand([3 0 0 0],1,route,1.6,0.43,0.5);
+verifyEqual(testCase,[steer speed arc],[0 3.5 1.5],'AbsTol',1e-12);
+[steer,speed,arc]=fsd.courseCommand([4 0 0 0],4,route,1.6,0.43,0.5);
+verifyEqual(testCase,[steer speed arc],[0 0 4],'AbsTol',1e-12);
+end

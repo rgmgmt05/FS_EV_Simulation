@@ -199,10 +199,15 @@ def course_observations(trace, config):
 
 def endurance_limits(trace, energy, config):
     limits = config["limits"]
-    require(set(limits) == set(ENDURANCE_CHANNELS) | {"energy_max_j"}, "Incomplete or unknown endurance limits")
+    required = set(ENDURANCE_CHANNELS) | {"energy_max_j"}
+    require(required <= set(limits) <= required | {"voltage_max_v"}, "Incomplete or unknown endurance limits")
+    channels = ENDURANCE_CHANNELS.copy()
+    if "voltage_max_v" in limits:
+        require(limits["voltage_min_v"] < limits["voltage_max_v"], "Invalid voltage range")
+        channels["voltage_max_v"] = ("pack_voltage_v", max)
     violations = []
     observed = {}
-    for key, (channel, bound) in ENDURANCE_CHANNELS.items():
+    for key, (channel, bound) in channels.items():
         require(channel in trace[0] and math.isfinite(limits[key]), f"Missing {channel} or invalid {key}")
         value = bound(row[channel] for row in trace)
         observed[key] = value
@@ -213,6 +218,15 @@ def endurance_limits(trace, energy, config):
     if energy > limits["energy_max_j"]:
         violations.append("energy_max_j")
     return observed, violations
+
+
+def lap_statistics(trace, crossings, gate_count):
+    starts = crossings[::gate_count]
+    intervals = list(zip(starts, starts[1:]))
+    return {
+        "lap_times_s": [stop - start for start, stop in intervals],
+        "lap_net_pack_energy_j": [net_energy(time_window(trace, start, stop)) for start, stop in intervals],
+    }
 
 
 def score(trace, config):
@@ -244,8 +258,7 @@ def score(trace, config):
         if event == "timed-lap":
             result["net_pack_energy_j"] = net_energy(timed)
             if len(crossings) == len(order):
-                times = crossings[::len(lap)]
-                result["lap_times_s"] = [b - a for a, b in zip(times, times[1:])]
+                result.update(lap_statistics(timed, crossings, len(lap)))
             return result
         result.update(course_observations(timed, config), net_pack_energy_j=net_energy(timed))
         if result["off_course_samples"]:
@@ -262,8 +275,7 @@ def score(trace, config):
             result.update(timed_right_s=right, timed_left_s=left)
             elapsed = (right + left) / 2
         else:
-            times = crossings[::len(lap)]
-            result["lap_times_s"] = [b - a for a, b in zip(times, times[1:])]
+            result.update(lap_statistics(timed, crossings, len(lap)))
         result.update(elapsed_s=elapsed, penalized_s=elapsed + result["cone_penalty_s"])
     return result
 

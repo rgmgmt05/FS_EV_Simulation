@@ -166,12 +166,13 @@ def report_progress(case, progress, status, **fields):
     write_json(case / PROGRESS, progress)
 
 
-def matlab_command(executable, snapshot):
+def matlab_command(executable, snapshot, *, explicit_startup=False):
     matlab = shutil.which(executable)
     if matlab is None:
         return None
     entry = (snapshot / ENTRY_FILE).as_posix().replace("'", "''")
-    return [matlab, "-wait", "-batch", f"run('{entry}')"]
+    startup = ["-sd", str(snapshot)] if explicit_startup else []
+    return [matlab, "-wait", *startup, "-batch", f"run('{entry}')"]
 
 
 def create_entry(suite, geometry_scope, driveline_start):
@@ -217,6 +218,9 @@ def supervise(case):
         preference_directory = request.get("preference_directory")
         if preference_directory:
             os.environ["MATLAB_PREFDIR"] = preference_directory
+            temp_directory = str(case / "matlab-temp")
+            Path(temp_directory).mkdir(exist_ok=True)
+            os.environ.update(TEMP=temp_directory, TMP=temp_directory)
         outcome, returncode = gate_b_windows.run(
             command, snapshot, case, request["timeout_seconds"], memory, reserve, report,
             minimum_start_bytes=admission,
@@ -326,7 +330,7 @@ def main():
     parser.add_argument("--event-request", type=Path, help="JSON input for the guarded full-event suite")
     parser.add_argument("--driveline-start", choices=DRIVELINE_STARTS, default=None)
     parser.add_argument("--geometry-scope", choices=GEOMETRY_SCOPES, default=None)
-    parser.add_argument("--isolated-prefs", action="store_true", help="Use a fresh MATLAB_PREFDIR for b2-startup")
+    parser.add_argument("--isolated-prefs", action="store_true", help="Use fresh preferences and temp paths for b2-startup")
     parser.add_argument("--timeout-sec", type=bounded_int(1, 900), default=900)
     parser.add_argument("--memory-mib", type=bounded_int(64, 4096), default=4096)
     parser.add_argument("--reserve-mib", type=bounded_int(2048), default=2048)
@@ -413,7 +417,7 @@ def main():
         preference_directory.mkdir()
     write_json(case / REQUEST, {
         "preference_directory": str(preference_directory) if preference_directory else None,
-        "command": matlab_command(args.matlab, snapshot),
+        "command": matlab_command(args.matlab, snapshot, explicit_startup=args.isolated_prefs),
         "timeout_seconds": args.timeout_sec,
         "memory_bytes": memory_bytes,
         "reserve_bytes": reserve_bytes,

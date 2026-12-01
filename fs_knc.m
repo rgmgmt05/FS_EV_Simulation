@@ -1,4 +1,4 @@
-function [map,quality] = fs_knc(hardpoints)
+function [map,quality,lowerHinge] = fs_knc(hardpoints)
 % Solve rigid 3D closed-loop suspension geometry about the nominal assembly.
 % Local left corner: x forward, y outward, z upward. Right side is mirrored.
 names=["lower_front","lower_rear","lower_ball","upper_front","upper_rear", ...
@@ -7,6 +7,7 @@ names=["lower_front","lower_rear","lower_ball","upper_front","upper_rear", ...
 bins=(-0.065:0.0025:0.065).';
 map=[bins,zeros(numel(bins),8)];
 quality=zeros(2,2);
+lowerHinge=zeros(numel(bins),2);
 for axle=1:2
     label=["Front","Rear"];
     h=zeros(3,numel(names));
@@ -41,6 +42,7 @@ for axle=1:2
             camber=-asin(max(-1,min(1,wheel(3,2))));
             toe=atan2(wheel(2,1),wheel(1,1));
             map(j,col:col+2)=[camber,toe,stroke0-shock];
+            lowerHinge(j,axle)=q(1);
         end
     end
     map(:,col+3)=gradient(map(:,col+2),0.0025);

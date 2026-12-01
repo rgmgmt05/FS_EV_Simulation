@@ -86,12 +86,45 @@ for tag=corners(active)
 end
 if model~=""
     makeBlockDiagram(mb,op,model);
+    installWheelStops(model,c,corners,active);
     chassisJoint=model+"/Chassis_6DOF";
     assert(strcmp(get_param(chassisJoint,'PzPositionTargetSpecify'),'on') && ...
         strcmpi(get_param(chassisJoint,'PzPositionTargetPriority'),'High') && ...
         strcmp(get_param(chassisJoint,'PzPositionTargetValueUnits'),'m') && ...
         abs(str2double(get_param(chassisJoint,'PzPositionTargetValue'))-height)<1e-9, ...
         'fsd:MissingChassisHeightTarget','Generated chassis does not preserve the requested vertical position target.');
+end
+end
+
+function installWheelStops(model,c,corners,active)
+% Transform the provisional wheel-rate stops to the lower arm's Rz limits.
+% The linearized wheel force at each onset is k_theta * (dq/dz)^2.
+z=c.knc(:,1);
+travel=[-c.p.droopLimit,c.p.bumpLimit];
+assert(travel(1)>=z(1) && travel(1)<0 && travel(2)>0 && travel(2)<=z(end), ...
+    'Wheel stop onsets must be within the verified K&C range.');
+for i=active
+    q=c.kncLowerHinge(:,1+double(i>2));
+    assert(all(diff(q)>0),'Left lower arm angle must increase with wheel compression.');
+    slope=interp1(z,gradient(q,z),travel);
+    bound=interp1(z,q,travel);
+    stiffness=c.p.stopRate./slope.^2;
+    transition=c.native.stopTransition*slope;
+    if mod(i,2)==0
+        bound=-fliplr(bound);
+        stiffness=fliplr(stiffness);
+        transition=fliplr(transition);
+    end
+    block=model+"/"+corners(i)+"_Lower_Hinge";
+    limits=["RzLowerLimit","RzUpperLimit"];
+    for j=1:2
+        name=limits(j);
+        set_param(block,name+"Specify",'on', ...
+            name+"Bound",num2str(bound(j),16),name+"BoundUnits",'rad', ...
+            name+"Stiffness",num2str(stiffness(j),16),name+"StiffnessUnits",'N*m/rad', ...
+            name+"Damping",'0',name+"TransitionRegionWidth",num2str(transition(j),16), ...
+            name+"TransitionRegionWidthUnits",'rad');
+    end
 end
 end
 

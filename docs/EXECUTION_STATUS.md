@@ -77,6 +77,13 @@ isolated diagnostics test consistent low-priority seed values, removal of
 chain drag and the open lossless reference. Acceptance still checks the
 actual velocities, shaft twist, rotor energy and solver warnings.
 
+The [first instrumented Full 75 m run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46575080652)
+crossed 75 m in 5.207 s. The 8 s history failed the travel gate because both
+rear hubs reached 70.08 mm of compression, beyond the validated ±65 mm.
+The Full generator now maps the existing bump and droop settings to
+compliant Multibody revolute-joint limits. The same motion guard still
+applies to the follow-up test.
+
 The [three-profile Lite refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542844092)
 passed StepSteer and SplitMu at three step sizes for each profile. Reported
 histories include wheel speeds, LSD slip, SOC and terminal energy. Acceleration

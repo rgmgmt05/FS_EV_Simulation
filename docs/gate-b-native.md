@@ -53,6 +53,12 @@ of spin angular momentum, gyroscopic terms and individual gearbox support
 dynamics are outside this scalar representation. Full mechanical closure and
 sensitivity to the provisional wrench conditioning require host validation.
 Hardpoints, tire properties, clutch preload and mass shares remain provisional.
+The generated Full diagram uses compliant lower-wishbone revolute limits for
+bump and droop. The left K&C sweep supplies the hinge angle and the local
+angle-to-wheel-travel slope at each onset. Reversing the angular bounds mirrors
+the definition at the right corners. The torsional stiffness is the configured
+wheel stop rate divided by the squared local slope. The limits use zero
+added damping and the configured wheel-equivalent transition width.
 
 ## Host validation
 

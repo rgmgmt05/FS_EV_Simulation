@@ -73,5 +73,5 @@ assert(size(c.tireMap,2)==4 && c.tireMap(1,1)==0 && c.tireMap(1,3)==0 && ...
 assert(size(c.motorMap,2)==5 && c.motorMap(1,1)==0 && all(diff(c.motorMap(:,1))>0) && ...
     all(c.motorMap(:,2:end)>0 & c.motorMap(:,2:end)<=1,'all'),'Invalid efficiency map.');
 hardpoints=readtable(fullfile(cfg,'hardpoints.csv'),'TextType','string');
-[c.knc,c.kncQuality]=fs_knc(hardpoints);
+[c.knc,c.kncQuality,c.kncLowerHinge]=fs_knc(hardpoints);
 end

@@ -17,6 +17,11 @@ The [native port job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/
 passed unit checks and simulated the isolated native subsystem. MATLAB jobs
 now select Ubuntu 24.04 explicitly to match the R2025b support matrix.
 
+The [guarded acceptance suite](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46544424581)
+ran `fs_project()` with all 81 current test groups passing, followed by the
+native Driveline bench and the front and rear Multibody K&C rigs. All three
+families completed in one clean R2025b job.
+
 The first [hosted assembly run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46533745593)
 admitted and constructed all three partitions under the memory cap. The
 direct Multibody compiler rejected the open transform ports reserved for

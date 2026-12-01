@@ -13,11 +13,14 @@ penalty=zeros(size(folders));
 energy=elapsed;
 cones=elapsed;
 wheelOutside=elapsed;
-fig=figure('Visible','off','Position',[0 0 1000 700]);
+fig=figure('Visible','off','Position',[0 0 1040 490]);
 cleanup=onCleanup(@()close(fig));
-layout=tiledlayout(fig,2,2);
-map=nexttile(layout,[1 2]);
+layout=tiledlayout(fig,1,2,'TileSpacing','compact','Padding','compact');
+map=nexttile(layout);
 hold(map,'on');
+tradeoff=nexttile(layout);
+hold(tradeoff,'on');
+palette=lines(numel(folders));
 for i=1:numel(folders)
     data=load(fullfile(folders(i),"replay.mat"),'r','c');
     score=jsondecode(fileread(fullfile(folders(i),"score.json")));
@@ -45,19 +48,15 @@ for i=1:numel(folders)
         wheelOutside(i)=score.wheel_envelope_outside_samples;
     end
     label=compose("%s %.2f",profiles(i),ratio(i));
-    plot(map,data.r.states(:,1),data.r.states(:,2),'DisplayName',label);
+    plot(map,data.r.states(:,1),data.r.states(:,2),'Color',palette(i,:),'DisplayName',label);
+    plot(tradeoff,elapsed(i)+penalty(i),energy(i),'o','Color',palette(i,:), ...
+        'MarkerFaceColor',palette(i,:),'MarkerSize',7);
 end
-axis(map,'equal'); grid(map,'on'); legend(map,'Location','eastoutside');
+axis(map,'equal'); axis(map,'tight'); grid(map,'on');
+legend(map,'Location','southoutside','NumColumns',2);
 xlabel(map,'X (m)'); ylabel(map,'Y (m)');
-labels=compose("%s %.2f",profiles,ratio);
-timeAxes=nexttile(layout);
-bar(timeAxes,[elapsed penalty],'stacked');
-ylabel(timeAxes,'Seconds'); grid(timeAxes,'on');
-legend(timeAxes,{'Elapsed','Cone penalties'},'Location','best');
-energyAxes=nexttile(layout);
-bar(energyAxes,energy);
-ylabel(energyAxes,'Net terminal energy (kJ)'); grid(energyAxes,'on');
-set([timeAxes energyAxes],'XTick',1:numel(folders),'XTickLabel',labels);
+xlabel(tradeoff,'Penalized time (s)'); ylabel(tradeoff,'Net terminal energy (kJ)');
+grid(tradeoff,'on');
 comparison=table(profiles,ratio,status,elapsed,penalty,elapsed+penalty,energy,cones,wheelOutside, ...
     'VariableNames',{'Profile','ChainRatio','Status','Elapsed_s','ConePenalty_s','Penalized_s','NetPackEnergy_kJ', ...
     'ConeHits','WheelEnvelopeOutsideSamples'});

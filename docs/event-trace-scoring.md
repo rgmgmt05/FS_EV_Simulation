@@ -83,7 +83,7 @@ fs_course_compare(["results/auto-nominal";"results/auto-alternative"],"results/a
 
 The comparison reads the same course replays and independent score files.
 The CSV retains the setup, status, cone penalty and energy. The PNG shows
-the trajectories, timing and net terminal energy. The design app can also
+the trajectories and the time and energy trade-off. The design app can also
 open the two `replay.mat` files.
 
 For a local ASE endurance check, add `--laps 2 --limits-json config/events/ase-endurance-limits.json`

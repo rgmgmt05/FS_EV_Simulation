@@ -12,7 +12,11 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui, delivery-events, delivery-models, delivery-workbench, delivery-package, delivery-windows]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui, delivery-events, delivery-models, delivery-workbench, delivery-package, delivery-windows, delivery-windows-package]
+      archive_run:
+        description: Successful delivery-package Actions run ID for the Windows extract test
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -722,6 +726,54 @@ jobs:
             results/delivery-windows/*.txt
             results/session-gate-b/*/evidence.json
             results/session-gate-b/*/progress.json
+
+  delivery-windows-package:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'delivery-windows-package'
+    runs-on: windows-2022
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check delivery run identity
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_RUN: ${{ inputs.archive_run }}
+        run: |
+          if ($env:ARCHIVE_RUN -notmatch '^\d+$') { throw 'Supply the numeric delivery run ID.' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:ARCHIVE_RUN" | ConvertFrom-Json
+          if ($run.conclusion -ne 'success' -or $run.path -ne '.github/workflows/matlab.yml' -or
+              $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) {
+            throw 'Select a successful delivery run from this repository.'
+          }
+      - uses: actions/download-artifact@v4
+        with:
+          name: FS-EV-R2025b-delivery
+          path: results/release
+          run-id: ${{ inputs.archive_run }}
+          github-token: ${{ github.token }}
+      - name: Verify and extract package into a new Windows path
+        shell: pwsh
+        run: python -B tools/package_delivery.py extract results/release/FS-EV-R2025b.zip "$env:RUNNER_TEMP/FS EV Windows extract"
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink Stateflow
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 12
+        with:
+          command: >-
+            addpath('tools'); verify_delivery_package(fullfile(getenv('RUNNER_TEMP'),'FS EV Windows extract'),
+            fullfile(pwd,'results','delivery-acceptance'));
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-delivery-windows-acceptance
+          path: results/delivery-acceptance/
 
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'

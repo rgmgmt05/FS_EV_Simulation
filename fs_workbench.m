@@ -45,8 +45,8 @@ results=uitable(layout,'Tag','CompetitionResults','Data',data, ...
 review=uigridlayout(layout,[1 6],'ColumnWidth',{105,105,'1x','1x',125,128});
 uibutton(review,'Text','Load examples','Tag','LoadExamples','ButtonPushedFcn',@loadExamples);
 uibutton(review,'Text','Load run','ButtonPushedFcn',@loadRun);
-runA=uidropdown(review,'Items',{'Run A'},'Enable','off');
-runB=uidropdown(review,'Items',{'Run B'},'Enable','off');
+runA=uidropdown(review,'Items',{'Run A'},'Enable','off','Tag','CompareRunA');
+runB=uidropdown(review,'Items',{'Run B'},'Enable','off','Tag','CompareRunB');
 compareButton=uibutton(review,'Text','Compare in 3D','Tag','CompareResults','Enable','off', ...
     'ButtonPushedFcn',@compare);
 uibutton(review,'Text','Open reduced model','ButtonPushedFcn',@openReduced);
@@ -128,6 +128,8 @@ changeEvent();
             folder=fullfile(root,'examples','competition',name);
             if isfile(fullfile(folder,'replay.mat')), addRun(folder); end
         end
+        native=fullfile(root,'examples','competition','native-acceleration');
+        if isfile(fullfile(native,'replay.mat')), addRun(native); end
         if isempty(replays), status.Text='Use Run event to generate a replay.'; end
     end
 

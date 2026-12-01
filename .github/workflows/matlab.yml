@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui, delivery-events, delivery-models, delivery-workbench]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui, delivery-events, delivery-models, delivery-workbench, delivery-package]
 
 permissions:
   contents: read
@@ -551,7 +551,7 @@ jobs:
           path: results/fast-restart/*.json
 
   delivery-events:
-    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'delivery-events'
+    if: github.event_name == 'workflow_dispatch' && (inputs.scope == 'delivery-events' || inputs.scope == 'delivery-package')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -576,7 +576,7 @@ jobs:
           path: results/delivery-event/
 
   delivery-models:
-    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'delivery-models'
+    if: github.event_name == 'workflow_dispatch' && (inputs.scope == 'delivery-models' || inputs.scope == 'delivery-package')
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     strategy:
@@ -618,9 +618,10 @@ jobs:
           path: |
             models/*.slx
             results/delivery-models/*.txt
+            results/delivery-models/native-example/
 
   delivery-workbench:
-    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'delivery-workbench'
+    if: github.event_name == 'workflow_dispatch' && (inputs.scope == 'delivery-workbench' || inputs.scope == 'delivery-package')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -641,7 +642,57 @@ jobs:
         if: always()
         with:
           name: MATLAB-delivery-workbench
-          path: results/delivery-ui/*.png
+          path: |
+            results/delivery-ui/*.png
+            results/delivery-ui/example-study/
+
+  delivery-package:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'delivery-package'
+    needs: [delivery-events, delivery-models, delivery-workbench]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MATLAB-delivery-*
+          path: results/delivery-artifacts
+      - name: Stage approved source, generated diagrams and scored examples
+        run: python3 -B tools/package_delivery.py stage . results/delivery-artifacts "$RUNNER_TEMP/FS EV stage"
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink Stateflow
+      - name: Build the MATLAB project in the delivery tree
+        uses: matlab-actions/run-command@v3
+        timeout-minutes: 7
+        with:
+          command: cd(fullfile(getenv('RUNNER_TEMP'),'FS EV stage')); project=fs_design_project(); close(project);
+      - name: Create and verify the ZIP in a clean folder
+        run: |
+          python3 -B tools/package_delivery.py pack "$RUNNER_TEMP/FS EV stage" results/release/FS-EV-R2025b.zip "$GITHUB_SHA"
+          python3 -B tools/package_delivery.py extract results/release/FS-EV-R2025b.zip "$RUNNER_TEMP/FS EV clean extract"
+          sha256sum results/release/FS-EV-R2025b.zip | tee results/release/FS-EV-R2025b.zip.sha256
+      - name: Start isolated virtual display
+        run: bash tools/start_ci_display.sh
+      - name: Run from the extracted project in a fresh MATLAB session
+        uses: matlab-actions/run-command@v3
+        timeout-minutes: 12
+        with:
+          command: >-
+            addpath('tools'); verify_delivery_package(fullfile(getenv('RUNNER_TEMP'),'FS EV clean extract'),
+            fullfile(pwd,'results','delivery-acceptance'));
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-delivery-acceptance
+          path: results/delivery-acceptance/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FS-EV-R2025b-delivery
+          path: results/release/
 
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'

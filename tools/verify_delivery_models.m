@@ -11,8 +11,17 @@ else
     close_system(driveline,0);
     full=fs_build_detailed("","Full");
     cleanup=onCleanup(@()close_system(full,0));
-    [r,c]=fsd.simulate(full,"Acceleration",Duration=2);
-    assert(abs(r.time(end)-2)<1e-9 && max(r.vehicle(:,1))>5);
+    [r,c]=fsd.simulate(full,"Acceleration",Duration=8);
+    assert(abs(r.time(end)-8)<1e-9 && max(r.vehicle(:,1))>20);
     assert(size(r.hubMotion,2)==72 && size(r.nativeWrench,2)==24 && c.profile=="Detailed");
+    output=fsd.outputFolder("results/delivery-models/native-example");
+    eventFile=fsd.prepareEvent("acceleration",output);
+    trace=fullfile(output,'trace.csv');
+    fs_event_trace(r,trace,c);
+    score=fsd.scoreTrace(trace,eventFile,fullfile(output,'score.json'));
+    assert(string(score.status)=="COMPLETE");
+    r.backend="Full";
+    r=fsd.sampleReplay(r,0.010);
+    save(fullfile(output,'replay.mat'),'r','c','-v7');
 end
 end

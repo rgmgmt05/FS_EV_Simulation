@@ -8,7 +8,7 @@ if mode=="package"
     examples=findall(fig,'Tag','LoadExamples');
     examples.ButtonPushedFcn(examples,[]);
     result=findall(fig,'Tag','CompetitionResults');
-    assert(height(result.Data)==4 && all(result.Data.Status=="COMPLETE"));
+    assert(height(result.Data)==5 && all(result.Data.Status=="COMPLETE") && any(result.Data.Backend=="Full"));
     events="acceleration";
 else
     events=["acceleration","skidpad","autocross","endurance"];
@@ -27,7 +27,7 @@ end
 result=findall(fig,'Tag','CompetitionResults');
 status=findall(fig,'Tag','WorkbenchStatus');
 assert(all(ismember(events,result.Data.Event)) && all(result.Data.Status=="COMPLETE") && ...
-    height(result.Data)==4+double(mode=="package"), ...
+    height(result.Data)==4+2*double(mode=="package"), ...
     'The workbench event action did not record a completed result: %s',string(status.Text));
 files=dir(fullfile(output,'runs','**','replay.mat'));
 assert(numel(files)==numel(events));
@@ -38,6 +38,10 @@ end
 drawnow;
 exportapp(fig,fullfile(output,'workbench.png'));
 action=findall(fig,'Tag','CompareResults');
+if mode=="package"
+    second=findall(fig,'Tag','CompareRunB');
+    second.Value=find(result.Data.Backend=="Full",1);
+end
 action.ButtonPushedFcn(action,[]);
 replay=findall(groot,'Tag','FSDesignReplay');
 assert(isscalar(replay) && isscalar(findall(replay,'Tag','ReplayForces2')));
@@ -59,4 +63,7 @@ studyResult=findall(browser,'Tag','StudyResults');
 assert(height(studyResult.Data)==2 && all(studyResult.Data.Feasible));
 drawnow;
 exportapp(browser,fullfile(output,'workbench-study.png'));
+studyFile=dir(fullfile(output,'runs','**','study.csv'));
+assert(isscalar(studyFile),'Expected one computed design study.');
+copyfile(studyFile.folder,fullfile(output,'example-study'));
 end

@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, native-full-smoke, native-full-causality, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
 
 permissions:
   contents: read
@@ -134,7 +134,9 @@ jobs:
           "native-driveline":["driveline"],"native-full-compile":["full-compile"],
           "native-full-smoke":["full-smoke"],"validation-suite":["validation-suite"],
           "native-full-causality":["full-spring-causality","full-lsd-causality",
-          "full-corner-fl","full-corner-fr","full-corner-rl","full-corner-rr"]}')[inputs.scope] }}
+          "full-corner-fl","full-corner-fr","full-corner-rl","full-corner-rr"],
+          "native-full-refinement":["full-refine-stepsteer","full-refine-splitmu",
+          "full-refine-braking","full-contact-recovery"]}')[inputs.scope] }}
     steps:
       - uses: actions/checkout@v4
         with:

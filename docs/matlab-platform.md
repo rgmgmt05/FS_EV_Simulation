@@ -31,7 +31,10 @@ native driveline vehicle. The `native-full-compile` scope generates and updates
 the Full diagram. Run `native-full-smoke` after that compile passes to check
 the static and short acceleration transients. `native-full-causality` runs
 the four separate road steps, preload-matched spring changes and split-friction
-LSD cases with zero-motor and disconnected-load controls. The `validation-suite` scope
+LSD cases with zero-motor and disconnected-load controls.
+`native-full-refinement` runs three solver step settings each for braking,
+step steering and split friction, plus a separate contact recovery test.
+The `validation-suite` scope
 runs the main vehicle and standalone rigs. Each native assembly job admits the MATLAB
 process to a Linux cgroup with swap disabled and caps its new memory charges
 at 4 GiB minus startup resident memory. It requires 6 GiB of available memory
@@ -48,6 +51,8 @@ portable checks.
 Lite profile. `event-benchmarks` executes the synthetic autocross designs
 and the two-lap JSAE ASE benchmark on independent jobs and hands their saved
 traces to the Python scorer.
+`endurance-distance` extends the ASE Baseline benchmark to at least 20 km
+by whole simulator laps.
 
 [SimulationInput and sim](https://www.mathworks.com/help/simulink/slref/sim.html) ·
 [Simulation Data Inspector](https://www.mathworks.com/help/simulink/inspect-and-analyze-simulation-results.html) ·

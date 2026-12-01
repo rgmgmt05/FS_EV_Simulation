@@ -2,7 +2,8 @@ function report = fs_gate_b(suite)
 % Host entry point. Each completed case records exact evidence before the next.
 arguments
     suite (1,1) string {mustBeMember(suite,["smoke","initialization","full-smoke","driveline","full", ...
-        "full-spring-causality","full-lsd-causality","full-corner-fl","full-corner-fr","full-corner-rl","full-corner-rr"])} = "smoke"
+        "full-spring-causality","full-lsd-causality","full-corner-fl","full-corner-fr","full-corner-rl","full-corner-rr", ...
+        "full-refine-stepsteer","full-refine-splitmu","full-refine-braking","full-contact-recovery"])} = "smoke"
 end
 root=fileparts(mfilename('fullpath'));
 folder=fullfile(root,'results','native-coupling',suite);
@@ -45,6 +46,12 @@ elseif startsWith(suite,"full-corner-")
     runCase(corner,model,corner);
 elseif suite=="full-lsd-causality"
     checkLsdAndControls();
+elseif startsWith(suite,"full-refine-")
+    scenario=extractAfter(suite,"full-refine-");
+    scenarios=["StepSteer","SplitMu","Braking"];
+    runRefinement(scenarios(strcmpi(scenarios,scenario)));
+elseif suite=="full-contact-recovery"
+    runCase("LostContact",model,"LostContact");
 elseif suite=="full-spring-causality"
     % A targeted three-run causal experiment isolates front spring rate
     % from the static preload change in the existing fixed-length sweep.
@@ -91,6 +98,13 @@ else
         end
     end
     for scenario=["StepSteer","SplitMu","Braking"]
+        runRefinement(scenario);
+    end
+end
+report=record;
+assert(all(record.Status=="PASS"),'One or more Gate B tests failed. Review %s.',folder);
+
+    function runRefinement(scenario)
         a=runCase("Refine_A_"+scenario,model,scenario,MaxStep=c.native.mainMaxStep);
         b=runCase("Refine_B_"+scenario,model,scenario,MaxStep=c.native.mainMaxStep/2);
         d=runCase("Refine_C_"+scenario,model,scenario,MaxStep=c.native.mainMaxStep/4);
@@ -98,9 +112,6 @@ else
             check("History refinement "+scenario,@() fsd.refinement(a,b,d,folder,scenario));
         end
     end
-end
-report=record;
-assert(all(record.Status=="PASS"),'One or more Gate B tests failed. Review %s.',folder);
 
     function [r,cfg]=runCase(name,target,scenario,varargin)
         r=[];

@@ -56,6 +56,11 @@ simulated 3 s of static settling and 2 s of acceleration. Both passed the
 native force and energy checks. The subsequent K&C check failed when it
 looked for the rack block name in the generated joint IDs. It now selects
 the rack and suspension hinge IDs by their block paths.
+The [corrected Full smoke](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46572905939)
+passed both transients and all 212 points of the four-corner K&C sweep.
+The maximum Lite K&C differences were 1.92e-9 rad camber, 1.14e-8 rad toe
+and 2.34e-10 m damper stroke over ±65 mm of imposed hub travel. Peak new
+cgroup charge was 2405 MiB.
 
 The [three-profile Lite refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542844092)
 passed StepSteer and SplitMu at three step sizes for each profile. Reported
@@ -72,6 +77,12 @@ reference sample. Baseline completed two timed laps on the JSAE ASE simulator
 route in 337.615 s using 274.341 kJ of net terminal energy. The synthetic
 electrical and thermal limits passed. These times apply to the supplied speed
 reference and provisional model inputs.
+The [two-profile endurance run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46543925927)
+also completed two laps with the Detailed voltage and thermal model in
+337.461 s, using 339.749 kJ and passing all configured limits. The
+[autocross report](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46545394687)
+verified each wheel envelope and recorded zero outside samples and cone
+contacts for all three setups.
 
 The [hosted R2025b design replay](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46535978841)
 ran and saved two synthetic Bump setups, replayed both at 1.50 s, compared the
@@ -83,7 +94,7 @@ imports. Its artifact contains a screenshot of the app.
 | Lite34 solver, component profile selection and sampled route control | Implemented and simulated across eight scenarios and three profiles in MATLAB and Octave. |
 | Table lookup optimization | Compared with the prior interpolation in a clean checkout. See the per-history errors and fixture timings above. |
 | Design UI and replay | A/B setup editing, synchronized 3D replay, damper travel, SOC, terminal energy and Data Inspector import are implemented. The R2025b display fixture passed with the synthetic Bump runs. |
-| Native Full | Isolated port checks and chassis, single-corner, axle and four-corner assembly passed. The integrated Full Simulink diagram compiled, settled statically, and simulated 2 s of acceleration with force and energy checks passing. K&C sweep, longer transients and dynamic cross-fidelity verification are tracked separately. |
+| Native Full | Isolated port checks and chassis, single-corner, axle and four-corner assembly passed. The integrated Full Simulink diagram compiled, settled statically, simulated 2 s of acceleration and passed the four-corner K&C sweep. Longer transients and dynamic cross-fidelity verification are tracked separately. |
 | Event assessment | 75 m and directed-gate skidpad passed prior public checks. A synthetic closed-loop autocross comparison and two timed ASE simulator endurance laps passed in R2025b. Surveyed wheel-envelope eligibility and the actual competition course and distance remain separate inputs. |
 | Measurement validation | BLOCKED_DATA. Public examples use synthetic data. |
 

@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, native-ports, native-assembly, native-axles, native-four, event-benchmarks, design-ui]
+        options: [smoke, lite-horizons, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, event-benchmarks, design-ui]
 
 permissions:
   contents: read
@@ -117,13 +117,13 @@ jobs:
           if-no-files-found: ignore
 
   native-assembly:
-    if: github.event_name == 'workflow_dispatch' && (inputs.scope == 'native-assembly' || inputs.scope == 'native-axles' || inputs.scope == 'native-four')
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["native-assembly","native-axles","native-four","native-driveline","native-full-compile"]'), inputs.scope)
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        partition: ${{ fromJSON(inputs.scope == 'native-four' && '["four"]' || inputs.scope == 'native-axles' && '["front-pair","rear-pair"]' || '["chassis","front-left","rear-left"]') }}
+        partition: ${{ fromJSON(inputs.scope == 'native-full-compile' && '["full-compile"]' || inputs.scope == 'native-driveline' && '["driveline"]' || inputs.scope == 'native-four' && '["four"]' || inputs.scope == 'native-axles' && '["front-pair","rear-pair"]' || '["chassis","front-left","rear-left"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -131,7 +131,7 @@ jobs:
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: R2025bU1
-          products: Simulink Simscape Simscape_Multibody
+          products: Simulink Simscape Simscape_Multibody ${{ contains(fromJSON('["driveline","full-compile"]'), matrix.partition) && 'Stateflow Simscape_Driveline' || '' }}
       - uses: matlab-actions/run-command@v3
         timeout-minutes: 15
         with:
@@ -140,13 +140,21 @@ jobs:
             [code,message]=system(sprintf('bash tools/bound_native_ci.sh %d',feature('getpid')));
             assert(code==0,'Native resource admission failed: %s',message);
             disp(message);
-            verify_gate_b2_geometry("results/native-assembly","${{ matrix.partition }}",true);
+            partition="${{ matrix.partition }}";
+            if partition=="full-compile", verify_gate_b2_build("results/native-assembly");
+            elseif partition=="driveline", fs_gate_b("smoke");
+            else, verify_gate_b2_geometry("results/native-assembly",partition,true);
+            end;
       - name: Save resource accounting
         if: always()
         run: |
           group=/sys/fs/cgroup/fs-ev-native-fixture
           if [[ -d "$group" ]]; then
             mkdir -p results/native-assembly
+            model=results/native-assembly/FS_EV_Detailed_Full.slx
+            if [[ -f "$model" ]]; then
+              sha256sum "$model" > results/native-assembly/full-model-sha256.txt
+            fi
             for name in memory.peak memory.events; do
               echo "$name"
               cat "$group/$name"
@@ -156,7 +164,12 @@ jobs:
         if: always()
         with:
           name: MATLAB-native-${{ matrix.partition }}-assembly
-          path: results/native-assembly/
+          path: |
+            results/native-assembly/*.csv
+            results/native-assembly/*.log
+            results/native-assembly/*.txt
+            results/native-coupling/smoke/*.csv
+            results/native-coupling/smoke/*.log
           if-no-files-found: ignore
 
   event-benchmarks:

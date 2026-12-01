@@ -55,6 +55,11 @@ and the two-lap JSAE ASE benchmark on independent jobs and hands their saved
 traces to the Python scorer.
 `endurance-distance` extends the ASE Baseline benchmark to at least 20 km
 by whole simulator laps.
+`simulink-course` runs matched reduced and native Full diagrams on the
+synthetic autocross. Standard Zero-Order Hold and Unit Delay blocks provide
+the sampled interface to the shared Lite path follower. Independent
+scoring uses the full trajectory, while the two-run design app checks the
+sampled native pose and wheel forces on a virtual display.
 
 [SimulationInput and sim](https://www.mathworks.com/help/simulink/slref/sim.html) ·
 [Simulation Data Inspector](https://www.mathworks.com/help/simulink/inspect-and-analyze-simulation-results.html) ·

@@ -32,6 +32,12 @@ The [paired replay artifact](https://github.com/rgmgmt05/FS_EV_Simulation/action
 records the synchronized 8 s view, the two trajectories and the trade-off
 plot. The test compared the Full force vectors with the original logged
 native channel at the displayed time.
+The [compact replay verification](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46629267009)
+kept the full scoring CSV and used original solver samples near the 10 ms
+display grid. The native hub, chassis and force channels matched the full
+history at every stored replay timestamp, and independent scoring again
+completed all gates without departures. The Full CI archive dropped from
+225.5 MB to 20.1 MB.
 
 The first [public Octave regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509239)
 passed. The table lookup fixture differed from the reference by at most

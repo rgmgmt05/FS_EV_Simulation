@@ -71,5 +71,8 @@ the comparator. Its PASS applies to the supplied run, criteria and prediction.
 
 Map fitting, parameter identifiability and vehicle correlation remain pending
 authentic data and guarded runtime verification. Eight software fixtures pass
-with generated test artifacts. The MATLAB exporter is ready for runtime checking.
+with generated test artifacts. The
+[R2025b reduced vehicle regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46629590556/job/142580289297)
+also exports a prediction from a compiled 75 m simulation, reads it back
+and compares its SI columns and values with the logged history.
 Fixture results (historical evidence)

@@ -65,15 +65,18 @@ a matched reduced diagram. Select `Backend="Full"` with `Profile="Detailed"`
 for spring rates, reduction gear ratio and chain ratio in a guarded Full
 run. The `design-study` MATLAB Actions scope generates a four-design Lite
 study, checks the UI, and repeats a selected changed design with Full.
+The independent `design-sensitivity` scope scores the nominal and shorter
+final drives at 90% and 110% of the course speed reference and checks both
+designs on the standing 75 m event.
 Public CI fixtures use the synthetic course. Keep JSAE-derived course and
 replay files local according to the [third-party notices](../THIRD_PARTY_NOTICES.md).
 
 ## Remaining verification
 
-- Run a matched 75 m and endurance screen for the chosen ratio and
-  connect their outcomes to explicit multi-event objectives and requirements.
-- Compare controller sample-period sensitivity and alternate speed references
-  before interpreting sub-tenth-second rankings as stable.
+- Add an endurance screen for shortlisted ratios and connect the course,
+  acceleration and endurance results to explicit multi-event requirements.
+- Compare controller sample-period sensitivity before interpreting
+  sub-tenth-second rankings as stable.
 - Extend K&C checks to controlled roll, steering and compliance loads with
   documented metrics and tolerance inputs.
 - Record independent measurements and holdout criteria before validation

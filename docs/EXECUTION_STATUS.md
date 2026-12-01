@@ -22,6 +22,13 @@ The Full workbench worker uses that startup configuration. The automatic
 license on the hosted Windows MATLAB action did not extend to its
 direct child. A live launch from an independently licensed Windows
 installation remains a distinct acceptance check.
+The [licensed Windows watchdog run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46753487903)
+placed the MathWorks Action and actual R2025b in the Windows Job Object.
+The normal command exited and the deliberate timeout terminated the
+process tree. The [Windows clean extract](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46752204770)
+opened the supplied project, ran the packaged reduced diagram and a
+live event, loaded the Full replay beside a Lite run, and opened SDI
+and the design-study browser.
 
 The public main [MATLAB regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46631808703)
 and [integrated portable regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46631808845)

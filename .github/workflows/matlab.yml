@@ -741,7 +741,7 @@ jobs:
   delivery-windows-package:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'delivery-windows-package'
     runs-on: windows-2022
-    timeout-minutes: 40
+    timeout-minutes: 55
     permissions:
       actions: read
       contents: read
@@ -773,18 +773,38 @@ jobs:
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: R2025bU1
-          products: Simulink Stateflow
+          products: Simulink Stateflow Simscape Simscape_Multibody Simscape_Driveline
       - uses: matlab-actions/run-command@v3
         timeout-minutes: 12
         with:
           command: >-
             addpath('tools'); verify_delivery_package(fullfile(getenv('RUNNER_TEMP'),'FS EV Windows extract'),
             fullfile(pwd,'results','delivery-acceptance'));
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run a guarded Full event from the extracted package
+        shell: pwsh
+        timeout-minutes: 18
+        run: |
+          $root = "$env:RUNNER_TEMP/FS EV Windows extract"
+          $request = "$env:RUNNER_TEMP/Windows full-event.json"
+          '{"event":"acceleration","parameters":{"chainRatio":3.74}}' | Set-Content -LiteralPath $request -Encoding utf8NoBOM
+          $prepared = python -B "$root/tools/gate_b.py" --prepare-only --suite full-event --event-request $request --isolated-prefs
+          if ($LASTEXITCODE) { throw 'Unable to prepare the portable Full event.' }
+          $entry = ($prepared | Where-Object { $_.StartsWith('MATLAB entry point: ') }).Substring(20)
+          $bundle = Join-Path (Split-Path $env:RUNNER_WORKSPACE) '_actions/matlab-actions/run-command/v3/dist/index.js'
+          python -B tools/verify_windows_action_guard.py $bundle results/delivery-acceptance/windows-full --event-entry $entry
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: MATLAB-delivery-windows-acceptance
-          path: results/delivery-acceptance/
+          path: |
+            results/delivery-acceptance/*.png
+            results/delivery-acceptance/*.json
+            results/delivery-acceptance/*.txt
+            results/delivery-acceptance/windows-full/*.json
+            results/delivery-acceptance/windows-full/replay.mat
 
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'

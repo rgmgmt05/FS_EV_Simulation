@@ -692,7 +692,7 @@ jobs:
         run: |
           printf '%s\n' '{"event":"acceleration","parameters":{"chainRatio":3.74}}' > "$RUNNER_TEMP/full-event.json"
           python3 -B "$RUNNER_TEMP/FS EV clean extract/tools/gate_b.py" --prepare-only \
-            --suite full-event --event-request "$RUNNER_TEMP/full-event.json" | tee results/delivery-acceptance/guard-preflight.txt
+            --suite full-event --event-request "$RUNNER_TEMP/full-event.json" --isolated-prefs | tee results/delivery-acceptance/guard-preflight.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -127,21 +127,19 @@ changeEvent();
         writelines(jsonencode(request),jobInput);
         matlab=fullfile(matlabroot,'bin','matlab.exe');
         text=fsd.pythonTool("gate_b.py",["--suite";"full-event";"--event-request";jobInput; ...
-            "--matlab";string(matlab);"--detach"]);
+            "--matlab";string(matlab);"--isolated-prefs";"--detach"]);
         capture=regexp(text,'(?m)^Evidence folder: ([^\r\n]+)','tokens','once');
         assert(~isempty(capture),'The worker did not return its evidence folder.');
         fullCase=string(capture{1});
         status.Text="Full queued | "+fullCase;
         runButton.Enable='off';
-        fullTimer=timer(ExecutionMode="fixedSpacing",Period=1,TimerFcn=@fullProgress);
+        fullTimer=timer(ExecutionMode="fixedSpacing",Period=2,TimerFcn=@fullProgress);
         start(fullTimer);
     end
 
     function fullProgress(~,~)
-        file=fullfile(fullCase,'progress.json');
-        if ~isfile(file), return; end
         try
-            progress=jsondecode(fileread(file));
+            progress=jsondecode(fsd.pythonTool("gate_b.py",["--status";fullCase]));
         catch
             return
         end

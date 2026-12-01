@@ -330,7 +330,7 @@ def main():
     parser.add_argument("--event-request", type=Path, help="JSON input for the guarded full-event suite")
     parser.add_argument("--driveline-start", choices=DRIVELINE_STARTS, default=None)
     parser.add_argument("--geometry-scope", choices=GEOMETRY_SCOPES, default=None)
-    parser.add_argument("--isolated-prefs", action="store_true", help="Use fresh preferences and temp paths for b2-startup")
+    parser.add_argument("--isolated-prefs", action="store_true", help="Use fresh preferences and temp paths")
     parser.add_argument("--timeout-sec", type=bounded_int(1, 900), default=900)
     parser.add_argument("--memory-mib", type=bounded_int(64, 4096), default=4096)
     parser.add_argument("--reserve-mib", type=bounded_int(2048), default=2048)
@@ -362,8 +362,8 @@ def main():
         parser.error("--driveline-start requires --suite b1-startup")
     if args.geometry_scope and args.suite not in GEOMETRY_SUITES:
         parser.error("--geometry-scope requires b2-native-assembly or b2-geometry")
-    if args.isolated_prefs and args.suite != "b2-startup":
-        parser.error("--isolated-prefs requires --suite b2-startup")
+    if args.isolated_prefs and args.suite not in ("b2-startup", "full-event"):
+        parser.error("--isolated-prefs requires b2-startup or full-event")
     geometry_scope = args.geometry_scope or "front-left"
     driveline_start = args.driveline_start or "rest"
     memory_bytes = args.memory_mib * MIB
@@ -393,7 +393,7 @@ def main():
         evidence["driveline_start"] = driveline_start
     if args.suite in GEOMETRY_SUITES:
         evidence["geometry_scope"] = geometry_scope
-    if args.suite == "b2-startup":
+    if args.suite in ("b2-startup", "full-event"):
         evidence["isolated_prefs"] = args.isolated_prefs
     if blocked:
         note = (f"Available memory: {available // MIB} MiB. "

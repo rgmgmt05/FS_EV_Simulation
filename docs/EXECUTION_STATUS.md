@@ -11,6 +11,18 @@ generated the reduced, native Driveline and native Full diagrams and
 ran the reduced and guarded Full vehicle. Release status depends on
 checking the staged ZIP in a separate R2025b session.
 
+The [clean-package run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46750448970)
+verified all eight project checks, the three supplied diagrams, live
+reduced and Lite runs, the packaged Full replay, a design study and SDI.
+The manifest also passed the Git-free Windows worker preparation.
+The [Windows child diagnostic](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46751741665)
+advanced from a file-system startup error to a license-file error with
+isolated preferences and temporary files and an explicit startup folder.
+The Full workbench worker uses that startup configuration. The automatic
+license on the hosted Windows MATLAB action did not extend to its
+direct child. A live launch from an independently licensed Windows
+installation remains a distinct acceptance check.
+
 The public main [MATLAB regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46631808703)
 and [integrated portable regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46631808845)
 passed at `4e44e67`. The

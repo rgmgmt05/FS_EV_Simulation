@@ -24,7 +24,11 @@ reduced Simulink. The manual `lite-horizons` scope runs the 24 full-duration
 conditions. The manual `design-ui` scope exercises the actual app and exports
 a PNG from a virtual display. The manual `native-ports` scope runs the port
 fixtures. The manual `native-assembly` scope executes the chassis, front-left
-and rear-left partitions on independent hosted jobs. It admits each MATLAB
+and rear-left partitions on independent hosted jobs. The `native-axles`
+scope checks the front and rear pairs, and `native-four` checks all four
+corners on one chassis. The `native-driveline` scope builds and simulates the
+native driveline vehicle. The `native-full-compile` scope generates and updates
+the Full diagram. Each native assembly job admits the MATLAB
 process to a Linux cgroup with swap disabled and caps its new memory charges
 at 4 GiB minus startup resident memory. It requires 6 GiB of available memory
 before assembly and records resource accounting. Multibody assembles the model
@@ -35,6 +39,11 @@ the Lite K&C lookup at the measured hub travel, using a 0.05 mm tolerance for
 this local sweep. Qualify the hosted partitions before attempting Full.
 Keep the Windows watchdog for local runs. Octave and Python remain independent
 portable checks.
+
+`lite-refinement` compares physical histories at three step sizes for each
+Lite profile. `event-benchmarks` executes the synthetic autocross designs
+and the two-lap JSAE ASE benchmark on independent jobs and hands their saved
+traces to the Python scorer.
 
 [SimulationInput and sim](https://www.mathworks.com/help/simulink/slref/sim.html) ·
 [Simulation Data Inspector](https://www.mathworks.com/help/simulink/inspect-and-analyze-simulation-results.html) ·

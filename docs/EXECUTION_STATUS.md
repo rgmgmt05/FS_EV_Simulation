@@ -30,6 +30,28 @@ were below 1 mm. The largest damper stroke difference from Lite K&C across
 the four compression and rebound cases was 0.56 micrometers. The peak
 new cgroup charge was 394 MiB, with no out-of-memory events.
 
+The [front and rear axle jobs](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46541452957)
+assembled both left and right corners. The [four-corner job](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542326253)
+assembled them on one chassis. In the axle tests, the maximum stroke difference
+from Lite K&C was 0.56 micrometers. The four-corner job charged at most 402 MiB
+to its cgroup and recorded no out-of-memory events.
+
+The [three-profile Lite refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542844092)
+passed StepSteer and SplitMu at three step sizes for each profile. Reported
+histories include wheel speeds, LSD slip, SOC and terminal energy. Acceleration
+derived from world position agreed with the logged tire and aerodynamic forces
+within 0.15 m/s² RMS on each horizontal axis. The reversed-force check failed
+the balance on every tested maneuver as intended.
+
+The [course benchmark](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542245431)
+completed three synthetic autocross setups in R2025b. Nominal Baseline,
+shorter final drive and Comparison recorded 15.921, 15.893 and 15.872 s,
+respectively. All completed without a scored cone hit or an off-course
+reference sample. Baseline completed two timed laps on the JSAE ASE simulator
+route in 337.615 s using 274.341 kJ of net terminal energy. The synthetic
+electrical and thermal limits passed. These times apply to the supplied speed
+reference and provisional model inputs.
+
 The [hosted R2025b design replay](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46535978841)
 ran and saved two synthetic Bump setups, replayed both at 1.50 s, compared the
 damper trace with the saved run and verified two reusable Data Inspector
@@ -40,8 +62,8 @@ imports. Its artifact contains a screenshot of the app.
 | Lite34 solver, component profile selection and sampled route control | Implemented and simulated across eight scenarios and three profiles in MATLAB and Octave. |
 | Table lookup optimization | Compared with the prior interpolation in a clean checkout. See the per-history errors and fixture timings above. |
 | Design UI and replay | A/B setup editing, synchronized 3D replay, damper travel, SOC, terminal energy and Data Inspector import are implemented. The R2025b display fixture passed with the synthetic Bump runs. |
-| Native Full | Isolated port checks and initial chassis and single-corner assembly passed. Single-corner damper travel agreed with the Lite K&C lookup. Paired-corner and Full diagram compilation, coupled transients and dynamic cross-fidelity verification are pending. |
-| Event assessment | 75 m, directed-gate skidpad and ASE simulator lap scoring implemented. The [course comparison](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509102) passed. Surveyed boundaries, cone eligibility, actual autocross and competition endurance remain open. |
+| Native Full | Isolated port checks and chassis, single-corner, axle and four-corner native assembly passed. Full Simulink diagram compilation, coupled transients and dynamic cross-fidelity verification are tracked separately. |
+| Event assessment | 75 m and directed-gate skidpad passed prior public checks. A synthetic closed-loop autocross comparison and two timed ASE simulator endurance laps passed in R2025b. Surveyed wheel-envelope eligibility and the actual competition course and distance remain separate inputs. |
 | Measurement validation | BLOCKED_DATA. Public examples use synthetic data. |
 
 The public workflows use the clean checkout and local fixtures. Record new evidence

@@ -185,24 +185,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: autocross-nominal, course: autocross, profile: Baseline, chain_scale: 1.0, laps: 1}
-          - {name: autocross-short-final, course: autocross, profile: Baseline, chain_scale: 1.1, laps: 1}
-          - {name: autocross-alternative, course: autocross, profile: Comparison, chain_scale: 1.0, laps: 1}
-          - {name: ase-two-laps, course: ase, profile: Baseline, chain_scale: 1.0, laps: 2}
+          - {name: nominal, profile: Baseline, chain_scale: 1.0}
+          - {name: short-final, profile: Baseline, chain_scale: 1.1}
+          - {name: alternative, profile: Comparison, chain_scale: 1.0}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Generate synthetic autocross route
-        if: matrix.course == 'autocross'
         run: |
           cp config/events/autocross-synthetic.json timing.json
           python3 -B tools/course_route.py timing.json route.csv --speed-mps 6
-      - name: Prepare pinned JSAE route and endurance limits
-        if: matrix.course == 'ase'
-        run: |
-          curl -fsSL https://github.com/JSAE-ARCHIVES/FSAEJ-simulator/releases/download/v2.1.0/ASE_Endurance.zip -o "$RUNNER_TEMP/ase.zip"
-          python3 -B tools/import_ase_route.py "$RUNNER_TEMP/ase.zip" route.csv --laps ${{ matrix.laps }} --timing-json timing.json --limits-json config/events/ase-endurance-limits.json
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: R2025bU1
@@ -212,23 +205,77 @@ jobs:
             nominal=fs_config("Baseline","Acceleration");
             overrides=struct('chainRatio',nominal.p.chainRatio*${{ matrix.chain_scale }});
             fs_course_run("route.csv","results/event",Profile="${{ matrix.profile }}",Parameters=overrides);
-      - name: Check independent lap and energy scoring
+      - name: Check independent course scoring
         run: |
           python3 -B tools/score_events.py results/event/trace.csv timing.json > results/event/score.json
           cat results/event/score.json
-          python3 -c 'import json,math; r=json.load(open("results/event/score.json")); assert r["status"]=="COMPLETE"; assert len(r["lap_times_s"])==${{ matrix.laps }}; assert math.isclose(sum(r["lap_net_pack_energy_j"]),r["net_pack_energy_j"],abs_tol=1e-6)'
+          python3 -c 'import json; r=json.load(open("results/event/score.json")); assert r["status"]=="COMPLETE" and r["off_course_samples"]==0 and len(r["lap_times_s"])==1'
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.course == 'autocross'
+        if: always()
         with:
-          name: MATLAB-${{ matrix.name }}-evidence
+          name: MATLAB-autocross-${{ matrix.name }}-evidence
           path: |
             timing.json
             results/event/
-      - uses: actions/upload-artifact@v4
-        if: always() && matrix.course == 'ase'
+  endurance-benchmarks:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'event-benchmarks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [Baseline, Detailed]
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: MATLAB-${{ matrix.name }}-summary
+          persist-credentials: false
+      - name: Prepare pinned JSAE route and endurance limits
+        run: |
+          curl -fsSL https://github.com/JSAE-ARCHIVES/FSAEJ-simulator/releases/download/v2.1.0/ASE_Endurance.zip -o "$RUNNER_TEMP/ase.zip"
+          python3 -B tools/import_ase_route.py "$RUNNER_TEMP/ase.zip" route.csv --laps 2 --timing-json timing.json --limits-json config/events/ase-endurance-limits.json
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+      - uses: matlab-actions/run-command@v3
+        with:
+          command: fs_course_run("route.csv","results/event",Profile="${{ matrix.profile }}");
+      - name: Check independent lap, energy and protection scoring
+        run: |
+          python3 -B tools/score_events.py results/event/trace.csv timing.json > results/event/score.json
+          cat results/event/score.json
+          python3 -c 'import json,math; r=json.load(open("results/event/score.json")); assert r["status"]=="COMPLETE" and not r["limit_violations"]; assert len(r["lap_times_s"])==2; assert math.isclose(sum(r["lap_net_pack_energy_j"]),r["net_pack_energy_j"],abs_tol=1e-6)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MATLAB-ASE-${{ matrix.profile }}-summary
           path: results/event/score.json
+
+  event-comparison:
+    needs: event-benchmarks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MATLAB-autocross-*-evidence
+          path: results/autocross
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+      - uses: matlab-actions/run-command@v3
+        with:
+          command: >-
+            setups=["nominal";"short-final";"alternative"];
+            folders="results/autocross/MATLAB-autocross-"+setups+"-evidence/results/event";
+            comparison=fs_course_compare(folders,"results/autocross-report");
+            assert(height(comparison)==3 && all(comparison.Status=="COMPLETE") && all(isfinite(comparison.Penalized_s)));
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MATLAB-autocross-comparison
+          path: results/autocross-report/
 
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'

@@ -8,6 +8,7 @@ double-wishbone pushrod suspension at all four wheels.
 | --- | --- |
 | Setup comparison, synchronized 3D replay and curves | fs_design_project() or fs_design_app() |
 | Short Lite34 command-line study | fs_lite_run("Baseline","Bump") |
+| Closed-loop course runs and setup comparison | fs_course_run() and fs_course_compare() |
 | Eight synthetic scenarios across three Lite34 profiles | fs_lite_project() |
 | Build and run the reduced Simulink vehicle | fs_project() |
 | Reduced vehicle plus Driveline and Multibody bench validation | fs_validation_suite() |
@@ -36,6 +37,8 @@ Load the CSV in fs_design_app, or pass its four numerical columns in options.Rou
 to fs_lite_run("Baseline","Acceleration",options). Export the run with
 fs_event_trace(r,"trace.csv") and score it with tools/score_events.py.
 The derived geometry and MATLAB route data remain local. See [notices](THIRD_PARTY_NOTICES.md).
+The [course workflow](docs/event-trace-scoring.md) includes a synthetic autocross
+comparison and a two-lap ASE example with electrical and thermal limits.
 
 ## Development and evidence
 

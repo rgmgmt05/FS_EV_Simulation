@@ -3,8 +3,8 @@
 Use `fs_event_trace(r,file)` to export timestamped position, speed, terminal
 pack power, SOC, voltage, current and component temperatures from an FS EV
 run. Positive terminal power discharges the pack. The same columns apply to
-the reduced Baseline and native Detailed traces. The exporter has been
-reviewed against the existing signal definitions and awaits R2025b execution.
+Lite, reduced Simulink and native Detailed traces. The MATLAB course workflow
+uses the exporter for independent scoring.
 
 `python -B tools/score_events.py <trace.csv> <event.json>` emits a JSON
 result with source hashes. Results under `results/events/offline-trace-scoring`
@@ -15,8 +15,8 @@ trace. No new MATLAB run contributed to those results.
 | --- | --- | --- |
 | Acceleration | First interpolated 75 m forward projection from rest, terminal speed and integrated signed pack energy through that instant | Archived synthetic-parameter B1 trace. Model start is its initial reference point. Official beam and staging offsets are external event setup. |
 | Skidpad | Finite directed gates enforce two right laps and two left laps, then the exit. Average the second lap on each side before adding cone penalties. | Synthetic figure-eight trajectory. Default centerline radius, width and lap order follow the cited FSG reference. |
-| Autocross | A configurable circuit has ordered directed checkpoints and a lap count. Cone envelopes and sampled reference-point corridor departures are separate from lap time. | Synthetic two-lap software fixture. Actual course and cone locations must be supplied. |
-| Endurance | Configured ordered laps and measured terminal energy, SOC, voltage, current, pack power and motor/inverter/pack temperatures with explicit bounds. | Synthetic two-lap software fixture. Circuit and limits are examples. |
+| Autocross | A configurable circuit has ordered directed checkpoints and a lap count. Cone envelopes and sampled reference-point corridor departures are separate from lap time. | Three synthetic closed-loop setups completed in MATLAB. Supply actual course and cone locations for event analysis. |
+| Endurance | Configured ordered laps and simulated terminal energy, SOC, voltage, current, pack power and motor/inverter/pack temperatures with explicit bounds. | Two timed ASE simulator laps completed. Limits use the public synthetic pack and thermal parameters. |
 
 Each custom gate defines a center, a forward normal, and a half-width in
 metres. A forward intersection must land within the aperture. An early
@@ -51,11 +51,40 @@ selected vehicle configuration and let the existing powertrain/brake
 controller follow the speed reference. Guarded suite `course-controller`
 will run the separate R2025b algebraic fixture before any vehicle integration.
 
-Nine offline Python tests now cover scoring and the new route files.
-Route tests (historical evidence)
-The MATLAB controller is source-only. Next acceptance covers connecting
-its discrete loop to the reduced and Full vehicle models and running real
-guarded laps with wheel-envelope track checks and vehicle protections.
+The Lite vehicle calls the controller every 20 ms. The next acceptance for
+native and reduced Simulink covers an equivalent sampled controller
+connection and wheel-envelope track checks. See the [execution record](EXECUTION_STATUS.md)
+for tested routes, designs and limits.
+
+## MATLAB course runs and comparison
+
+```shell
+python -B tools/course_route.py config/events/autocross-synthetic.json auto-route.csv --speed-mps 6
+```
+
+```matlab
+fs_course_run("auto-route.csv","results/auto-nominal")
+fs_course_run("auto-route.csv","results/auto-alternative",Profile="Comparison")
+```
+
+```shell
+python -B tools/score_events.py results/auto-nominal/trace.csv config/events/autocross-synthetic.json > results/auto-nominal/score.json
+python -B tools/score_events.py results/auto-alternative/trace.csv config/events/autocross-synthetic.json > results/auto-alternative/score.json
+```
+
+```matlab
+fs_course_compare(["results/auto-nominal";"results/auto-alternative"],"results/auto-comparison")
+```
+
+The comparison reads the same course replays and independent score files.
+The CSV retains the setup, status, cone penalty and energy. The PNG shows
+the trajectories, timing and net terminal energy. The design app can also
+open the two `replay.mat` files.
+
+For a local ASE endurance check, add `--laps 2 --limits-json config/events/ase-endurance-limits.json`
+to the pinned importer command, then pass the resulting timing JSON to the
+scorer. The energy allowance uses 70% of the provisional 21 Ah capacity at
+350 V. Keep the converted course and replay local.
 
 ## Local ASE setup comparison
 

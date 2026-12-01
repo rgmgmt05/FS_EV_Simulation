@@ -12,6 +12,11 @@ end
 folder=fsd.outputFolder(folder);
 entries=dir(folder);
 assert(isempty(setdiff(string({entries.name}),["." ".."])),'Use an empty results folder for each event.');
+if opts.Backend=="Full"
+    assert(strcmpi(opts.Profile,"Detailed") && ...
+        all(ismember(string(fieldnames(opts.Parameters)),["springF","springR","chainRatio","gearRatio"])), ...
+        'Full uses Detailed, with tunable spring rates and reduction ratios.');
+end
 if opts.CourseFile==""
     assert(opts.RouteFile=="",'Supply event JSON for an external route.');
     [eventFile,routeFile]=fsd.prepareEvent(event,folder);

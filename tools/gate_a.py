@@ -109,6 +109,41 @@ def prepare(ref, gate="gate-a", entry_file="gate_a_entry.m", entry=MATLAB_ENTRY)
     return case, snapshot, evidence
 
 
+def delivery_case(gate):
+    """Allocate a case using the checked package revision instead of a Git tree."""
+    manifest = json.loads((ROOT / "DELIVERY_MANIFEST.json").read_text(encoding="utf-8"))
+    revision = manifest["revision"]
+    if len(revision) != 40 or any(char not in "0123456789abcdef" for char in revision):
+        raise ValueError("The delivery manifest has an invalid revision")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+    case = ROOT / RESULTS / f"session-{gate}" / f"{stamp}-{revision[:12]}"
+    case.mkdir(parents=True)
+    evidence = {"revision": revision, "utc": stamp, "input": "delivery_manifest"}
+    return case, evidence, manifest["files"]
+
+
+def prepare_delivery(gate, entry_file, entry):
+    from package_delivery import digest
+
+    case, evidence, files = delivery_case(gate)
+    snapshot = case / "checkout"
+    snapshot.mkdir()
+    for name, expected in files.items():
+        source = ROOT / name
+        target = snapshot / name
+        if (not source.resolve().is_relative_to(ROOT) or not target.resolve().is_relative_to(snapshot)
+                or not source.is_file() or source.is_symlink()):
+            raise ValueError(f"Invalid delivery manifest path: {name}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        if digest(target) != expected:
+            raise ValueError(f"SHA-256 mismatch in delivered input: {name}")
+    (snapshot / RESULTS).mkdir()
+    (snapshot / entry_file).write_text(entry, encoding="utf-8")
+    evidence.update(status="PREPARED", input_sha256=hashes(snapshot, ["config/*.csv", "models/*.slx"]))
+    return case, snapshot, evidence
+
+
 def save_evidence(case, evidence):
     (case / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 

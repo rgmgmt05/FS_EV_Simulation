@@ -23,17 +23,22 @@ project files and models from source.
 4. In a course event, choose a design parameter, enter two or more
    comma-separated values in its shown units and choose **Run course study**.
    Inspect the time and energy trade-off, then select two cases to replay.
-5. **Load examples** opens the precomputed competition results. The
-   reduced Simulink diagram opens from the workbench or Project files.
+5. **Load examples** opens the precomputed competition results, including
+   a native Full 75 m run. The reduced Simulink diagram opens from the
+   workbench or Project files. The computed study is in `examples/design-study`.
 
 MATLAB alone supports Lite and the workbench. Python 3.11 or newer on PATH
 is required for live event scoring and route preparation. The executable
 is `python` on Windows and `python3` elsewhere. Simulink and Stateflow
 support the generated reduced diagram. Full generation and simulation
-also require Simscape, Simscape Driveline and Simscape Multibody. Use the
+also require Simscape, Simscape Driveline and Simscape Multibody. On
+Windows, choose **Full** to queue one event in the guarded worker.
+The worker requires about 6 GiB of free physical RAM on launch. Its
+evidence folder is displayed while it runs. Closing the workbench leaves
+the supervised job running. Use the
 [guarded execution and hosted workflow](AUTONOMOUS_RUNBOOK.md) for native
-simulation and keep the local resource protections in place. Saved replays
-can be reviewed without compiling the native vehicle.
+validation suites. Saved replays can be reviewed without compiling the
+native vehicle.
 
 Per-run scores, replays and traces are saved under `results/session-workbench`.
 See the [engineering acceptance](readiness-gates.md), the

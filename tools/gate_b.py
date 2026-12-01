@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -19,10 +20,10 @@ SUITES = (
     "course-controller", "lite-platform", "lite-replay", "lite-baseline", "lite-detailed", "lite-comparison",
     "b1-startup", "full-wrench-bookkeeping", "full-tire-contact",
     "full-contact-body-balance", "b2-startup", "b2-ports", "b2-native-assembly",
-    "b2-geometry", "b2-full-compile", "b2-preflight",
+    "b2-geometry", "b2-full-compile", "b2-preflight", "full-event",
 )
 FULL_MODEL_SUITES = {
-    "full-smoke", "full", "full-spring-causality", "b2-full-compile", "b2-preflight",
+    "full-smoke", "full", "full-spring-causality", "b2-full-compile", "b2-preflight", "full-event",
     # Native object compilation and diagram updates can allocate substantial
     # Simscape/Multibody state even for a single corner. Protect these in
     # the same way as Full: job limit PLUS host reserve before launching.
@@ -45,7 +46,16 @@ writelines(["STARTED";string(version)],marker);
 try
     assert(strcmp(version('-release'),'2025b'),'Gate B requires R2025b.');
     suite = "__SUITE__";
-    if suite == "b2-startup"
+    if suite == "full-event"
+        request=jsondecode(fileread(fullfile(gateRoot,'full-event-input.json')));
+        route=""; timing="";
+        if request.custom
+            route=fullfile(gateRoot,'full-event-route.csv');
+            timing=fullfile(gateRoot,'full-event-timing.json');
+        end
+        fs_event_run(string(request.event),fullfile(gateRoot,'results','native-coupling','full-event'), ...
+            Profile="Detailed",Backend="Full",Parameters=request.parameters,CourseFile=timing,RouteFile=route);
+    elseif suite == "b2-startup"
         writelines(["Version: "+string(version); "MATLAB root: "+string(matlabroot); ...
             "Preferences: "+string(prefdir); "Temporary directory: "+string(tempdir)], ...
             fullfile(gateRoot,'results','startup-paths.txt'));
@@ -108,6 +118,7 @@ OUTPUTS = [
     "results/native-coupling/**/*.slx", "results/native-coupling/**/*.csv",
     "results/native-coupling/**/*.mat", "results/native-coupling/**/*.log",
     "results/native-coupling/**/*.txt", "results/native-coupling/**/*.png",
+    "results/native-coupling/**/*.json",
 ]
 REASONS = {
     "BUSY": "Another Gate B supervisor holds the Windows mutex.",
@@ -282,11 +293,37 @@ def bounded_int(minimum, maximum=None):
     return parse
 
 
+def read_event_request(file):
+    request = json.loads(file.read_text(encoding="utf-8-sig"))
+    event = request["event"]
+    parameters = request.get("parameters", {})
+    paths = (request.get("timing", ""), request.get("route", ""))
+    if event not in ("acceleration", "skidpad", "autocross", "endurance"):
+        raise ValueError("Unknown competition event")
+    if not isinstance(parameters, dict) or not set(parameters) <= {"springF", "springR", "chainRatio", "gearRatio"}:
+        raise ValueError("Full supports spring rates and the two reduction ratios")
+    if not all(type(value) in (int, float) and math.isfinite(value) and value > 0 for value in parameters.values()):
+        raise ValueError("Full design overrides must be positive and finite")
+    if bool(paths[0]) != bool(paths[1]) or (paths[0] and event == "acceleration"):
+        raise ValueError("Select both timing and route for an external course")
+    files = [(file.parent / Path(path)).resolve(strict=True) for path in paths if path]
+    if any(not path.is_file() for path in files):
+        raise ValueError("Course inputs must be files")
+    return {"event": event, "parameters": parameters, "custom": bool(files)}, files
+
+
+def copy_event_request(snapshot, request, files):
+    write_json(snapshot / "full-event-input.json", request)
+    for source, name in zip(files, ("full-event-timing.json", "full-event-route.csv")):
+        shutil.copyfile(source, snapshot / name)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ref", default="HEAD", help="Immutable source revision to run")
     parser.add_argument("--suite", choices=SUITES, default="smoke")
     parser.add_argument("--matlab", default="matlab")
+    parser.add_argument("--event-request", type=Path, help="JSON input for the guarded full-event suite")
     parser.add_argument("--driveline-start", choices=DRIVELINE_STARTS, default=None)
     parser.add_argument("--geometry-scope", choices=GEOMETRY_SCOPES, default=None)
     parser.add_argument("--isolated-prefs", action="store_true", help="Use a fresh MATLAB_PREFDIR for b2-startup")
@@ -306,6 +343,17 @@ def main():
     if args.worker:
         return supervise(args.worker.resolve())
 
+    is_delivery = (gate_a.ROOT / "DELIVERY_MANIFEST.json").is_file()
+    if is_delivery and args.ref != "HEAD":
+        parser.error("The delivery package has one immutable revision")
+    if bool(args.event_request) != (args.suite == "full-event"):
+        parser.error("--event-request is required for, and specific to, full-event")
+    if args.event_request:
+        try:
+            request, files = read_event_request(args.event_request.resolve())
+        except (KeyError, OSError, TypeError, ValueError) as error:
+            parser.error(f"Invalid full-event request: {error}")
+
     if args.driveline_start and args.suite != "b1-startup":
         parser.error("--driveline-start requires --suite b1-startup")
     if args.geometry_scope and args.suite not in GEOMETRY_SUITES:
@@ -322,13 +370,20 @@ def main():
         import gate_b_windows
         available = gate_b_windows.available_memory()
     blocked = available is not None and available < required
-    if blocked:
+    entry = create_entry(args.suite, geometry_scope, driveline_start)
+    if blocked and is_delivery:
+        case, evidence, _ = gate_a.delivery_case("gate-b")
+    elif blocked:
         case, evidence = gate_a.new_case(args.ref, "gate-b")
+    elif is_delivery:
+        case, snapshot, evidence = gate_a.prepare_delivery("gate-b", ENTRY_FILE, entry)
     else:
         case, snapshot, evidence = gate_a.prepare(
             args.ref, gate="gate-b", entry_file=ENTRY_FILE,
-            entry=create_entry(args.suite, geometry_scope, driveline_start),
+            entry=entry,
         )
+    if not blocked and args.event_request:
+        copy_event_request(snapshot, request, files)
     evidence["suite"] = args.suite
     if args.suite == "b1-startup":
         evidence["driveline_start"] = driveline_start

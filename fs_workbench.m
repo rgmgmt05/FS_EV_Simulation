@@ -24,9 +24,10 @@ uilabel(setup,'Text','Profile');
 profiles=readtable(fullfile(root,'config','profiles.csv'),'TextType','string');
 profile=uidropdown(setup,'Items',cellstr(profiles.profile),'Tag','ProfileSelection');
 uilabel(setup,'Text','Backend');
-backend=uidropdown(setup,'Items',{'Lite','Simulink'},'Tag','BackendSelection');
+backend=uidropdown(setup,'Items',{'Lite','Simulink','Full'},'Tag','BackendSelection', ...
+    'ValueChangedFcn',@changeBackend);
 courseButton=uibutton(setup,'Text','Choose course','ButtonPushedFcn',@chooseCourse);
-uibutton(setup,'Text','Run event','Tag','RunEvent','ButtonPushedFcn',@runEvent);
+runButton=uibutton(setup,'Text','Run event','Tag','RunEvent','ButtonPushedFcn',@runEvent);
 parameters=uitable(layout,'Tag','VehicleParameters','Data',values, ...
     'ColumnName',{'Design parameter','Unit','Value'},'ColumnEditable',[false false true], ...
     'ColumnWidth',{220,130,'auto'});
@@ -53,14 +54,28 @@ uibutton(review,'Text','Open reduced model','ButtonPushedFcn',@openReduced);
 status=uilabel(layout,'Tag','WorkbenchStatus','Text','Built-in synthetic examples use provisional vehicle data.');
 courseFile=""; routeFile="";
 replays=strings(0,1);
+fullCase="";
+fullTimer=[];
+fig.CloseRequestFcn=@closeWorkbench;
 changeEvent();
 
     function changeEvent(varargin)
         courseFile=""; routeFile="";
         enabled=event.Value~="acceleration";
         courseButton.Enable=enabled;
-        studyButton.Enable=enabled;
+        studyButton.Enable=enabled && ~strcmp(backend.Value,'Full');
         status.Text='Built-in competition example selected.';
+    end
+
+    function changeBackend(varargin)
+        studyButton.Enable=~strcmp(event.Value,'acceleration') && ~strcmp(backend.Value,'Full');
+        if strcmp(backend.Value,'Full')
+            profile.Value='Detailed';
+            profile.Enable='off';
+            status.Text='Full runs in the guarded Windows worker. Review saved replays on any host.';
+        else
+            profile.Enable='on';
+        end
     end
 
     function chooseCourse(~,~)
@@ -83,6 +98,14 @@ changeEvent();
     end
 
     function runEvent(~,~)
+        if strcmp(backend.Value,'Full')
+            try
+                startFull();
+            catch problem
+                status.Text=problem.message;
+            end
+            return
+        end
         dialog=uiprogressdlg(fig,'Title','Competition simulation','Indeterminate','on');
         cleanup=onCleanup(@()delete(dialog));
         folder=string(tempname(output));
@@ -95,7 +118,61 @@ changeEvent();
         end
     end
 
+    function startFull()
+        assert(ispc,'Full live runs require the guarded Windows worker. Saved Full runs can be replayed here.');
+        request=struct('event',string(event.Value),'parameters',overrides(),'timing',courseFile,'route',routeFile);
+        jobInput=string(tempname(output))+".json";
+        writelines(jsonencode(request),jobInput);
+        matlab=fullfile(matlabroot,'bin','matlab.exe');
+        text=fsd.pythonTool("gate_b.py",["--suite";"full-event";"--event-request";jobInput; ...
+            "--matlab";string(matlab);"--detach"]);
+        capture=regexp(text,'(?m)^Evidence folder: ([^\r\n]+)','tokens','once');
+        assert(~isempty(capture),'The worker did not return its evidence folder.');
+        fullCase=string(capture{1});
+        status.Text="Full queued | "+fullCase;
+        runButton.Enable='off';
+        fullTimer=timer(ExecutionMode="fixedSpacing",Period=1,TimerFcn=@fullProgress);
+        start(fullTimer);
+    end
+
+    function fullProgress(~,~)
+        file=fullfile(fullCase,'progress.json');
+        if ~isfile(file), return; end
+        try
+            progress=jsondecode(fileread(file));
+        catch
+            return
+        end
+        state=string(progress.status);
+        status.Text="Full "+state+" | "+fullCase;
+        if ismember(state,["QUEUED","STARTING","RUNNING","COLLECTING"]), return; end
+        stopPolling();
+        runButton.Enable='on';
+        if state=="PASS"
+            folder=fullfile(fullCase,'checkout','results','native-coupling','full-event');
+            try
+                addRun(folder);
+            catch problem
+                status.Text=problem.message;
+            end
+        end
+    end
+
+    function stopPolling()
+        if ~isempty(fullTimer) && isvalid(fullTimer)
+            stop(fullTimer);
+            delete(fullTimer);
+        end
+        fullTimer=[];
+    end
+
+    function closeWorkbench(~,~)
+        stopPolling();
+        delete(fig);
+    end
+
     function runStudy(~,~)
+        assert(~strcmp(backend.Value,'Full'),'Use Lite or reduced Simulink for an interactive sweep.');
         dialog=uiprogressdlg(fig,'Title','Competition design study','Indeterminate','on');
         cleanup=onCleanup(@()delete(dialog));
         try

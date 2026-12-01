@@ -56,10 +56,11 @@ selected vehicle configuration and let the existing powertrain/brake
 controller follow the speed reference. Guarded suite `course-controller`
 will run the separate R2025b algebraic fixture before any vehicle integration.
 
-The Lite vehicle calls the controller every 20 ms. The next acceptance for
-native and reduced Simulink covers an equivalent sampled controller
-connection. See the [execution record](EXECUTION_STATUS.md)
-for tested routes, designs and limits.
+The Lite vehicle calls the controller every 20 ms. The explicit Simulink
+course model uses a 20 ms plant sample and a Unit Delay on the path cursor.
+The normal maneuver diagrams retain their scenario drivers.
+See the [execution record](EXECUTION_STATUS.md) for tested routes, designs
+and limits.
 
 ## MATLAB course runs and comparison
 
@@ -71,6 +72,11 @@ python -B tools/course_route.py config/events/autocross-synthetic.json auto-rout
 fs_course_run("auto-route.csv","results/auto-nominal")
 fs_course_run("auto-route.csv","results/auto-alternative",Profile="Comparison")
 ```
+
+Select `Backend="Simulink"` for the generated reduced diagram or
+`Backend="Full"` for native Multibody and Driveline. Full uses the Detailed
+profile. These calls build separate course diagrams in the output folders
+and leave the normal maneuver model available.
 
 ```shell
 python -B tools/score_events.py results/auto-nominal/trace.csv config/events/autocross-synthetic.json > results/auto-nominal/score.json

@@ -6,6 +6,7 @@ arguments
 end
 assert(numel(folders)>=2,'Provide at least two scored run folders.');
 profiles=strings(numel(folders),1);
+backends=repmat("Lite",numel(folders),1);
 status=profiles;
 ratio=zeros(size(folders));
 elapsed=nan(size(folders));
@@ -34,6 +35,7 @@ for i=1:numel(folders)
             'All cases must use the same route, speed reference and event.');
     end
     profiles(i)=data.c.profile;
+    if isfield(data.r,'backend'), backends(i)=data.r.backend; end
     ratio(i)=data.c.p.chainRatio;
     status(i)=score.status;
     if isfield(score,'elapsed_s')
@@ -47,7 +49,7 @@ for i=1:numel(folders)
     if isfield(score,'wheel_envelope_outside_samples')
         wheelOutside(i)=score.wheel_envelope_outside_samples;
     end
-    label=compose("%s %.2f",profiles(i),ratio(i));
+    label=compose("%s %s %.2f",backends(i),profiles(i),ratio(i));
     plot(map,data.r.states(:,1),data.r.states(:,2),'Color',palette(i,:),'DisplayName',label);
     plot(tradeoff,elapsed(i)+penalty(i),energy(i),'o','Color',palette(i,:), ...
         'MarkerFaceColor',palette(i,:),'MarkerSize',7);
@@ -57,8 +59,8 @@ legend(map,'Location','southoutside','NumColumns',2);
 xlabel(map,'X (m)'); ylabel(map,'Y (m)');
 xlabel(tradeoff,'Penalized time (s)'); ylabel(tradeoff,'Net terminal energy (kJ)');
 grid(tradeoff,'on');
-comparison=table(profiles,ratio,status,elapsed,penalty,elapsed+penalty,energy,cones,wheelOutside, ...
-    'VariableNames',{'Profile','ChainRatio','Status','Elapsed_s','ConePenalty_s','Penalized_s','NetPackEnergy_kJ', ...
+comparison=table(backends,profiles,ratio,status,elapsed,penalty,elapsed+penalty,energy,cones,wheelOutside, ...
+    'VariableNames',{'Backend','Profile','ChainRatio','Status','Elapsed_s','ConePenalty_s','Penalized_s','NetPackEnergy_kJ', ...
     'ConeHits','WheelEnvelopeOutsideSamples'});
 if ~isfolder(output), mkdir(output); end
 writetable(comparison,fullfile(output,"event-comparison.csv"));

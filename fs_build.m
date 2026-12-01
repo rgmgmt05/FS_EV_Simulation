@@ -1,9 +1,22 @@
-function model = fs_build(profile)
+function model = fs_build(profile,opts)
 % Rebuild the complete standalone SLX from the pure MATLAB kernel sources.
-if nargin==0, profile="Baseline"; end
+arguments
+    profile = "Baseline"
+    opts.Folder (1,1) string = ""
+    opts.Route (:,4) double = zeros(0,4)
+    opts.Duration (1,1) double = NaN
+end
 c=fs_config(profile,"Acceleration");
 model='FS_EV';
-file=fullfile(c.root,'models',[model '.slx']);
+onCourse=~isempty(opts.Route);
+folder=opts.Folder;
+if folder=="", folder=fullfile(c.root,'models'); end
+if onCourse
+    model='FS_EV_Course';
+    c=fsd.courseScenario(c,opts.Route,opts.Duration);
+end
+folder=fsd.outputFolder(folder);
+file=fullfile(folder,[model '.slx']);
 if bdIsLoaded(model)
     current=get_param(model,'FileName');
     assert(isempty(current) || strcmpi(current,file),'A different FS_EV model is open.');
@@ -26,11 +39,13 @@ assignin(ws,'MotorMap',c.motorMap);
 
 constant(model,'Parameters','P',[30 35]);
 constant(model,'Profile','Cfg',[30 90]);
-constant(model,'Scenario','Scenario',[30 145]);
+if ~onCourse, constant(model,'Scenario','Scenario',[30 145]); end
 constant(model,'Kinematics_Table','KNC',[30 200]);
 constant(model,'Tire_Table','TireMap',[30 255]);
 constant(model,'Motor_Table','MotorMap',[30 310]);
-add_block('simulink/Sources/Clock',[model '/Clock'],'Position',[45 360 65 380]);
+if ~onCourse
+    add_block('simulink/Sources/Clock',[model '/Clock'],'Position',[45 360 65 380]);
+end
 add_block('simulink/Continuous/Integrator',[model '/Vehicle_State'], ...
     'InitialCondition','X0','Position',[105 520 145 550]);
 add_block('simulink/Signal Routing/Mux',[model '/State_Derivatives'], ...
@@ -55,6 +70,10 @@ defs={
  'Four_Wheel_Inertias','wheels',{'Vehicle_State','Four_Tire_Contacts','Double_Wishbone_Pushrod','Four_Wheel_Brakes','Left_Right_Halfshafts','Parameters'},{'wheelDerivative','driveTorques'},[1400 235];
  'Battery_SOC_and_Thermal','battery',{'Vehicle_State','Single_Motor_Inverter','Driver_Environment','DC_Power_Limits','Profile','Parameters'},{'batteryDerivative','battery'},[1220 730];
  };
+if onCourse
+    defs(1,:)=[];
+    fsd.addCourseDriver(model,"Driver_Environment","Vehicle_State/1","Parameters/1",c,opts.Route,false);
+end
 for i=1:size(defs,1)
     buildSubsystem(model,c,defs{i,1},defs{i,2},defs{i,3},defs{i,4},defs{i,5});
 end

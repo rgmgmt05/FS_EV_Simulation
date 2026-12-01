@@ -12,13 +12,16 @@ arguments
     settings.PreserveSpringPreload (1,1) double = 0
     settings.ShaftLag (1,1) double = NaN
 end
+workspace=get_param(model,'ModelWorkspace');
+overrides=struct();
+if hasVariable(workspace,'DesignOverrides'), overrides=getVariable(workspace,'DesignOverrides'); end
 if scenario=="Coast"
-    c=fsd.config("Braking");
+    c=fsd.config("Braking",overrides);
     c.scenario=scenario;
     c.scenarioID=99; % driver kernel returns zero requests for unused IDs
     c.duration=4;
 elseif scenario=="Static" || startsWith(scenario,"Corner_") || scenario=="LostContact"
-    c=fsd.config("Acceleration");
+    c=fsd.config("Acceleration",overrides);
     c.scenario=scenario;
     c.duration=3;
     c.scenarioID=100;
@@ -30,9 +33,14 @@ elseif scenario=="Static" || startsWith(scenario,"Corner_") || scenario=="LostCo
         c.scenarioID=100+i;
     end
 else
-    c=fsd.config(scenario);
+    c=fsd.config(scenario,overrides);
 end
-if ~isnan(settings.Duration), c.duration=settings.Duration; end
+if hasVariable(workspace,'CourseRoute')
+    assert(scenario=="Acceleration",'The Full course driver requires the standing scenario.');
+    c=fsd.courseScenario(c,getVariable(workspace,'CourseRoute'),settings.Duration);
+elseif ~isnan(settings.Duration)
+    c.duration=settings.Duration;
+end
 step=settings.MaxStep;
 if isnan(step), step=c.native.mainMaxStep; end
 preload=settings.Preload;

@@ -1,13 +1,28 @@
-function [r,c] = fs_run(profile,scenario,step)
+function [r,c] = fs_run(profile,scenario,step,opts)
 % Run a profile and scenario as per-run overrides of the saved model.
-if nargin<1, profile="Baseline"; end
-if nargin<2, scenario="Acceleration"; end
-c=fs_config(profile,scenario);
-if nargin<3, step=c.step; end
+arguments
+    profile = "Baseline"
+    scenario (1,1) string = "Acceleration"
+    step (1,1) double = NaN
+    opts.Route (:,4) double = zeros(0,4)
+    opts.Folder (1,1) string = ""
+    opts.Parameters (1,1) struct = struct()
+    opts.Duration (1,1) double = NaN
+end
+c=fs_config(profile,scenario,opts.Parameters);
+if isnan(step), step=c.step; end
 assert(isscalar(step) && isfinite(step) && step>0 && step<=c.step, 'Step exceeds the profile stability bound.');
 model='FS_EV';
 file=fullfile(c.root,'models',[model '.slx']);
-if ~bdIsLoaded(model)
+if ~isempty(opts.Route)
+    c=fsd.courseScenario(c,opts.Route,opts.Duration);
+    folder=opts.Folder;
+    if folder=="", folder=fullfile(c.root,'results','course-models'); end
+    folder=fsd.outputFolder(folder);
+    model=fs_build(profile,Folder=folder,Route=opts.Route,Duration=c.duration);
+    cleanupCourse=onCleanup(@()close_system(model,0));
+    file=fullfile(folder,[model '.slx']);
+elseif ~bdIsLoaded(model)
     if isfile(file)
         load_system(file);
     else

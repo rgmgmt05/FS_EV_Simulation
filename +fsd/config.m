@@ -1,5 +1,6 @@
-function c = config(scenario)
-c=fs_config("Detailed",scenario);
+function c = config(scenario,overrides)
+if nargin<2, overrides=struct(); end
+c=fs_config("Detailed",scenario,overrides);
 file=fullfile(c.root,"config","native-coupling.csv");
 native=readtable(file,'Delimiter',',','TextType','string');
 assert(numel(unique(native.name))==height(native) && all(isfinite(native.value)), ...

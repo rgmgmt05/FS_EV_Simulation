@@ -1,17 +1,26 @@
-function [model,graph] = fs_build_detailed(folder,mechanics)
+function [model,graph] = fs_build_detailed(folder,mechanics,opts)
 % Build a separate model. FS_EV and the Baseline generator are immutable inputs.
 arguments
     folder (1,1) string = ""
     mechanics (1,1) string {mustBeMember(mechanics,["Driveline","LosslessReference","Full"])} = "Driveline"
+    opts.Route (:,4) double = zeros(0,4)
+    opts.Parameters (1,1) struct = struct()
+    opts.Duration (1,1) double = NaN
 end
-c=fsd.config("Acceleration");
+c=fsd.config("Acceleration",opts.Parameters);
 if folder=="", folder=fullfile(c.root,"models"); end
-if ~isfolder(folder), mkdir(folder); end
+folder=fsd.outputFolder(folder);
 lossless=mechanics=="LosslessReference";
 full=mechanics=="Full";
+onCourse=~isempty(opts.Route);
 model="FS_EV_Detailed";
 if lossless, model="FS_EV_Detailed_Lossless"; end
 if full, model="FS_EV_Detailed_Full"; end
+if onCourse
+    assert(full,'The native course driver requires the Full model.');
+    model="FS_EV_Course_Detailed_Full";
+    c=fsd.courseScenario(c,opts.Route,opts.Duration);
+end
 file=fullfile(folder,model+".slx");
 if bdIsLoaded(model)
     assert(strcmp(get_param(model,'Dirty'),'off'),'Save open edits before rebuilding %s.',model);
@@ -28,6 +37,7 @@ end
 load_system('simulink');
 ws=get_param(model,'ModelWorkspace');
 assignin(ws,'P',c.parameters.value);
+assignin(ws,'DesignOverrides',opts.Parameters);
 assignin(ws,'Cfg',c.variant);
 assignin(ws,'Scenario',c.scenarioID);
 assignin(ws,'KNC',c.knc);
@@ -52,12 +62,14 @@ assignin(ws,'PreserveSpringPreload',0);
 assignin(ws,'WrenchFilterTime',c.native.wrenchFilterTime);
 for i=1:6
     keys=["P","Cfg","Scenario","KNC","TireMap","MotorMap"];
-    if full && keys(i)=="KNC", continue; end
+    if (full && keys(i)=="KNC") || (onCourse && keys(i)=="Scenario"), continue; end
     constant(keys(i),keys(i),[30 35+48*(i-1)]);
 end
 constant("Motor_Scale","MotorScale",[30 370]);
 constant("Load_Scale","LoadScale",[30 420]);
-add_block('simulink/Sources/Clock',model+"/Clock",'Position',[45 330 65 350]);
+if ~onCourse
+    add_block('simulink/Sources/Clock',model+"/Clock",'Position',[45 330 65 350]);
+end
 if full
     initial="ElectricalInitial";
     numRates='2';
@@ -102,11 +114,15 @@ else
     rates=["Body_Dynamics/1","Wheel_Dynamics/1","Battery/1"];
     suspensionLogs={"Suspension/1","suspension";"Corner_Kinematics/1","kinematics";"Body_Dynamics/2","vehicle"};
 end
+if onCourse, defs(1,:)=[]; end
 for i=1:size(defs,1)
     extra=strings(1,0);
     if defs{i,2}=="nativeTires", extra=fullfile(kernel,"tires.m"); end
     if defs{i,2}=="nativeDriver", extra=fullfile(kernel,"driver.m"); end
     fsd.chart(model,defs{i,1},fullfile(defs{i,3},defs{i,2}+".m"),c,defs{i,5},extra);
+end
+if onCourse
+    fsd.addCourseDriver(model,"Driver","State_Assembly/1","P/1",c,opts.Route,true);
 end
 for i=1:size(defs,1)
     inputs=defs{i,4};

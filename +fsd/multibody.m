@@ -79,6 +79,14 @@ compression=p.mass*p.g/(4*p.tireK);
 height=p.h-compression;
 op("Chassis_6DOF/Pz/p")=simscape.op.Target(height,"m","high");
 op("Chassis_6DOF/Px/v")=simscape.op.Target(0,"m/s","high");
+if any(c.initial(1:2)~=0)
+    op("Chassis_6DOF/Px/p")=simscape.op.Target(c.initial(1),"m","High");
+    op("Chassis_6DOF/Py/p")=simscape.op.Target(c.initial(2),"m","High");
+end
+if c.initial(6)~=0
+    op("Chassis_6DOF/S/angle_axis/ax")=simscape.op.Target(simscape.Value([0 0 1]),"High");
+    op("Chassis_6DOF/S/angle_axis/q")=simscape.op.Target(c.initial(6),"rad","High");
+end
 for tag=corners(active)
     op(tag+"_Lower_Hinge/Rz/q")=simscape.op.Target(0,"rad","low");
     op(tag+"_Upper_Hinge/Rz/q")=simscape.op.Target(0,"rad","low");

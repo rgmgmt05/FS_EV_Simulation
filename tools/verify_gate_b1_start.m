@@ -14,17 +14,23 @@ ratio=c.p.gearRatio*c.p.chainRatio;
 ws=get_param(model,'ModelWorkspace');
 assignin(ws,'RearInitialOmega',wheelOmega);
 assignin(ws,'LSDPreload',c.native.preloadNominal);
-assignin(ws,'ChainBearingDrag',c.native.chainBearingDrag);
+lossless=targetMode=="open-reference";
+assignin(ws,'ChainBearingDrag',c.native.chainBearingDrag*double(~lossless && targetMode~="zero-chain-drag"));
 assignin(ws,'ShaftInputFilter',c.native.shaftInputFilter);
-graph=fsd.driveline(model,false,c);
+graph=fsd.driveline(model,lossless,c);
 native=model+"/Native_Driveline/";
 switch targetMode
-    case {"rest","stock"}
+    case {"rest","stock","zero-chain-drag","open-reference"}
         % Keep the production targets without alteration.
-    case "locked-rotor"
+    case {"locked-rotor","locked-seeded"}
         set_param(native+"Carrier_Inertia",'w_specify','off');
         set_param(native+"Rotor_Inertia",'w',num2str(wheelOmega*ratio,16), ...
             'w_specify','on','w_priority','High');
+        if targetMode=="locked-seeded"
+            for name=["Carrier_Inertia","RL_Sun_Inertia","RR_Sun_Inertia"]
+                set_param(native+name,'w','RearInitialOmega','w_specify','on','w_priority','Low');
+            end
+        end
     case "unlocked-left-sun"
         set_param(native+"Clutch_LSD",'initial_state_locked','sdl.enum.initial_lock.unlocked');
         set_param(native+"RL_Sun_Inertia",'w','RearInitialOmega','w_specify','on','w_priority','High');
@@ -40,7 +46,10 @@ set_param(model,'Solver','ode15s','MaxStep','0.0002','RelTol','1e-5','StopTime',
 save_system(model,fullfile(folder,model+".slx"));
 writetable(graph,fullfile(folder,'physical-ports.csv'));
 writetable(fsd.initialTargets(model,wheelOmega),fullfile(folder,'initial-targets.csv'));
-fittedMode=string(get_param(native+"Clutch_LSD",'initial_state_locked'));
+fittedMode="Open reference";
+if ~lossless
+    fittedMode=string(get_param(native+"Clutch_LSD",'initial_state_locked'));
+end
 writelines(["Target fixture: "+targetMode;"Initial clutch mode: "+fittedMode],fullfile(folder,'configuration.txt'));
 fprintf('START %s zero-command startup and 0.02 s simulation\n',targetMode);
 out=sim(model);

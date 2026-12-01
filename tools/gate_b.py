@@ -30,7 +30,8 @@ FULL_MODEL_SUITES = {
 }
 FULL_MODEL_START_BYTES = 6144 * MIB
 GEOMETRY_SUITES = {"b2-native-assembly", "b2-geometry"}
-DRIVELINE_STARTS = ("rest", "stock", "locked-rotor", "unlocked-left-sun")
+DRIVELINE_STARTS = ("rest", "stock", "locked-rotor", "unlocked-left-sun",
+                    "locked-seeded", "zero-chain-drag", "open-reference")
 GEOMETRY_SCOPES = ("chassis", "front-left", "rear-left", "front-pair", "rear-pair", "four")
 MARKER = "gate-b-matlab-status.txt"
 ENTRY_FILE = "gate_b_entry.m"

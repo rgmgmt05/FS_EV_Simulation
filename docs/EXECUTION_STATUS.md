@@ -70,6 +70,12 @@ upstream rotor started at 13.34 rad/s instead of 410.65 rad/s. Do not use
 these braking traces for convergence or design comparisons. The isolated
 `native-startup` fixture checks rotor-target and unlocked-sun alternatives
 with zero external commanded torque.
+In the [isolated startup runs](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46574582083),
+the rest case passed. The locked rotor target and unlocked left sun target
+both failed to reach the required rotor speed at a moving start. The next
+isolated diagnostics test consistent low-priority seed values, removal of
+chain drag and the open lossless reference. Acceptance still checks the
+actual velocities, shaft twist, rotor energy and solver warnings.
 
 The [three-profile Lite refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542844092)
 passed StepSteer and SplitMu at three step sizes for each profile. Reported
@@ -92,6 +98,12 @@ also completed two laps with the Detailed voltage and thermal model in
 [autocross report](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46545394687)
 verified each wheel envelope and recorded zero outside samples and cone
 contacts for all three setups.
+The [long ASE benchmark](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46573550333)
+completed 20 timed laps. Nominal course distance was 20.45 km and the
+integrated trajectory covered 20.21 km in 3374.944 s. Baseline used
+2.717 MJ of net terminal energy and passed the configured limits with a
+minimum SOC of 0.717. The detailed two-lap case provides the separate
+voltage and thermal model check.
 
 The [hosted R2025b design replay](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46535978841)
 ran and saved two synthetic Bump setups, replayed both at 1.50 s, compared the

@@ -80,6 +80,11 @@ actual velocities, shaft twist, rotor energy and solver warnings. The
 matched all 18 m/s startup targets without warnings. The production model
 now uses the high-priority rotor target with consistent low-priority
 carrier and sun seeds, delivered through SimulationInput for each case.
+[Production startup](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576373163)
+passed at rest and at 18 m/s. The
+[repeated Full refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576373481)
+passed three maximum step sizes for Braking, StepSteer and SplitMu, and the
+separate contact loss and recovery test passed.
 
 The [first instrumented Full 75 m run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46575080652)
 crossed 75 m in 5.207 s. The 8 s history failed the travel gate because both
@@ -87,6 +92,11 @@ rear hubs reached 70.08 mm of compression, beyond the validated ±65 mm.
 The Full generator now maps the existing bump and droop settings to
 compliant Multibody revolute-joint limits. The same motion guard still
 applies to the follow-up test.
+The [corrected Full 75 m benchmark](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46576372854)
+passed the full 8 s physical checks, with peak hub compression 46.93 mm.
+Full crossed 75 m in 5.207 s at 27.987 m/s and 194.140 kJ. Matched
+Lite Detailed crossed in 5.231 s at 28.122 m/s and 193.582 kJ. The
+independent scorer interpolated the crossing and integrated terminal power.
 
 The [three-profile Lite refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542844092)
 passed StepSteer and SplitMu at three step sizes for each profile. Reported

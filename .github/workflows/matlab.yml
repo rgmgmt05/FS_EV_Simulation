@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
 
 permissions:
   contents: read
@@ -138,6 +138,7 @@ jobs:
           "native-full-refinement":["full-refine-stepsteer","full-refine-splitmu",
           "full-refine-braking","full-contact-recovery"],
           "native-full-75m":["full-acceleration75"],
+          "native-full-suite":["full"],
           "native-startup":["start-rest","start-stock","start-locked-rotor","start-unlocked-left-sun"],
           "native-startup-diagnostics":["start-locked-seeded","start-zero-chain-drag","start-open-reference"],
           "native-production-startup":["start-production-rest","start-production-seeded"]}')[inputs.scope] }}
@@ -148,7 +149,7 @@ jobs:
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: R2025bU1
-          products: Simulink Simscape Simscape_Multibody ${{ (startsWith(matrix.partition, 'full-') || startsWith(matrix.partition, 'start-') || matrix.partition == 'driveline' || matrix.partition == 'validation-suite') && 'Stateflow Simscape_Driveline' || '' }}
+          products: Simulink Simscape Simscape_Multibody ${{ (startsWith(matrix.partition, 'full') || startsWith(matrix.partition, 'start-') || matrix.partition == 'driveline' || matrix.partition == 'validation-suite') && 'Stateflow Simscape_Driveline' || '' }}
       - uses: matlab-actions/run-command@v3
         timeout-minutes: 15
         with:
@@ -159,7 +160,7 @@ jobs:
             disp(message);
             partition="${{ matrix.partition }}";
             if partition=="full-compile", verify_gate_b2_build("results/native-assembly");
-            elseif startsWith(partition,"full-"), fs_gate_b(partition);
+            elseif startsWith(partition,"full"), fs_gate_b(partition);
             elseif partition=="validation-suite", fs_validation_suite();
             elseif partition=="driveline", fs_gate_b("smoke");
             elseif startsWith(partition,"start-"),
@@ -184,6 +185,9 @@ jobs:
             model=results/native-assembly/FS_EV_Detailed_Full.slx
             if [[ -f "$model" ]]; then
               sha256sum "$model" > results/native-assembly/full-model-sha256.txt
+            fi
+            if [[ -d results/native-coupling ]]; then
+              find results/native-coupling -mindepth 2 -maxdepth 2 -name '*.slx' -type f -print0 +                | xargs -0 -r sha256sum > results/native-assembly/model-sha256.txt
             fi
             for name in memory.peak memory.events; do
               echo "$name"

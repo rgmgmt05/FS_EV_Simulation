@@ -34,6 +34,8 @@ the four separate road steps, preload-matched spring changes and split-friction
 LSD cases with zero-motor and disconnected-load controls.
 `native-full-refinement` runs three solver step settings each for braking,
 step steering and split friction, plus a separate contact recovery test.
+`native-full-75m` scores matched Full and Lite acceleration traces.
+`native-full-suite` uses the original aggregated Full acceptance entry point.
 The `validation-suite` scope
 runs the main vehicle and standalone rigs. Each native assembly job admits the MATLAB
 process to a Linux cgroup with swap disabled and caps its new memory charges

@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui, delivery-events]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-startup, native-startup-diagnostics, native-production-startup, native-full-compile, native-full-smoke, native-full-causality, native-full-refinement, native-full-75m, native-full-suite, validation-suite, event-benchmarks, event-autocross, endurance-distance, simulink-course, design-study, design-sensitivity, design-fast-restart, design-endurance, design-ui, delivery-events, delivery-models]
 
 permissions:
   contents: read
@@ -574,6 +574,50 @@ jobs:
         with:
           name: MATLAB-delivery-event-${{ matrix.event }}
           path: results/delivery-event/
+
+  delivery-models:
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'delivery-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [reduced, native]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink Stateflow ${{ matrix.kind == 'native' && 'Simscape Simscape_Multibody Simscape_Driveline' || '' }}
+      - uses: matlab-actions/run-command@v3
+        timeout-minutes: 15
+        with:
+          command: >-
+            addpath('tools'); kind="${{ matrix.kind }}";
+            if kind=="native",
+            [code,message]=system(sprintf('bash tools/bound_native_ci.sh %d',feature('getpid')));
+            assert(code==0,'Native resource admission failed: %s',message); disp(message);
+            end;
+            verify_delivery_models(kind);
+      - name: Record generated model hashes and resources
+        if: always()
+        run: |
+          mkdir -p results/delivery-models
+          if compgen -G 'models/*.slx' > /dev/null; then
+            sha256sum models/*.slx | tee results/delivery-models/model-sha256.txt
+          fi
+          group=/sys/fs/cgroup/fs-ev-native-fixture
+          if [[ -d "$group" ]]; then
+            cat "$group/memory.peak" "$group/memory.events" | tee results/delivery-models/resources.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MATLAB-delivery-models-${{ matrix.kind }}
+          path: |
+            models/*.slx
+            results/delivery-models/*.txt
 
   design-ui:
     if: github.event_name == 'workflow_dispatch' && inputs.scope == 'design-ui'

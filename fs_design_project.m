@@ -1,5 +1,5 @@
 function project = fs_design_project()
-% Create/open the MATLAB Project and register the design app shortcut.
+% Create or open the portable MATLAB Project and its workbench shortcut.
 root=string(fileparts(mfilename('fullpath')));
 project=matlab.project.rootProject;
 if ~isempty(project)
@@ -9,11 +9,13 @@ elseif isempty(dir(fullfile(root,'*.prj')))
 else
     project=openProject(root);
 end
-folders=[root,fullfile(root,'kernels')];
+folders=[root,fullfile(root,'kernels'),fullfile(root,'models')];
 for folder=folders
-    if ~any(string({project.ProjectPath.File})==folder), addPath(project,folder); end
+    if isfolder(folder) && ~any(string({project.ProjectPath.File})==folder), addPath(project,folder); end
 end
-patterns=["*.m","+fsd/*.m","kernels/*.m","config/*.csv","config/events/*.json"];
+patterns=["*.m","+fsd/*.m","kernels/*.m","config/**/*.csv","config/**/*.json", ...
+    "models/*.slx","examples/**/*.mat","examples/**/*.csv","examples/**/*.json", ...
+    "docs/DELIVERY_PLAN.md","docs/QUICK_START.md","THIRD_PARTY_NOTICES.md"];
 registered=string({project.Files.Path});
 for pattern=patterns
     files=dir(fullfile(root,pattern));
@@ -22,6 +24,8 @@ for pattern=patterns
         if ~any(registered==file), addFile(project,file); end
     end
 end
-app=fullfile(root,'fs_design_app.m');
-if ~any(string({project.Shortcuts.File})==app), addShortcut(project,app); end
+for shortcut=["fs_workbench.m","fs_design_app.m"]
+    app=fullfile(root,shortcut);
+    if isfile(app) && ~any(string({project.Shortcuts.File})==app), addShortcut(project,app); end
+end
 end

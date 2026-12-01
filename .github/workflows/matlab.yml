@@ -749,6 +749,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2025bU1
+          products: Simulink Stateflow Simscape Simscape_Multibody Simscape_Driveline
       - name: Check delivery run identity
         shell: pwsh
         env:
@@ -756,7 +760,12 @@ jobs:
           ARCHIVE_RUN: ${{ inputs.archive_run }}
         run: |
           if ($env:ARCHIVE_RUN -notmatch '^\d+$') { throw 'Supply the numeric delivery run ID.' }
-          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:ARCHIVE_RUN" | ConvertFrom-Json
+          $deadline = (Get-Date).AddMinutes(5)
+          do {
+            $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:ARCHIVE_RUN" | ConvertFrom-Json
+            if ($run.status -eq 'completed') { break }
+            Start-Sleep -Seconds 10
+          } while ((Get-Date) -lt $deadline)
           if ($run.conclusion -ne 'success' -or $run.path -ne '.github/workflows/matlab.yml' -or
               $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) {
             throw 'Select a successful delivery run from this repository.'
@@ -770,10 +779,6 @@ jobs:
       - name: Verify and extract package into a new Windows path
         shell: pwsh
         run: python -B tools/package_delivery.py extract results/release/FS-EV-R2025b.zip "$env:RUNNER_TEMP/FS EV Windows extract"
-      - uses: matlab-actions/setup-matlab@v3
-        with:
-          release: R2025bU1
-          products: Simulink Stateflow Simscape Simscape_Multibody Simscape_Driveline
       - uses: matlab-actions/run-command@v3
         timeout-minutes: 12
         with:

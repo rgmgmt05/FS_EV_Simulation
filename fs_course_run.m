@@ -35,5 +35,9 @@ r.options=options;
 r.backend=opts.Backend;
 r.source=struct('revision',getenv('GITHUB_SHA'),'routeName',name);
 fs_event_trace(r,fullfile(folder,"trace.csv"),c);
-save(fullfile(folder,"replay.mat"),'r','c','-v7');
+replay=struct('r',r,'c',c);
+if opts.Backend=="Full"
+    replay.r=fsd.sampleReplay(r,0.010);
+end
+save(fullfile(folder,"replay.mat"),'-struct','replay','-v7');
 end

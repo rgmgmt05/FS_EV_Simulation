@@ -13,6 +13,22 @@ Full and initializes it from the configured course starting pose. The
 [existing Lite replay check](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46626105123)
 passed after the visualization changes.
 
+The [sampled course verification at `a6cff9d`](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46627020701)
+completed the 33 s horizon for both generated diagrams. The scorer used
+the four simulated Multibody hub positions for Full and planar wheel
+centers for reduced Simulink. Both passed all five timing gates with zero
+cone contacts and zero wheel envelope departures.
+
+| Detailed backend | Scored time (s) | Net terminal energy (kJ) |
+| --- | ---: | ---: |
+| Reduced Simulink | 15.920 | 15.771 |
+| Full Simscape Multibody and Driveline | 15.882 | 17.144 |
+
+The guarded Full job recorded 3063 MiB peak new cgroup charge and no
+out-of-memory events. Both artifacts record the R2025b Update 1 solver
+settings and the exact input and generated model hashes. The reduced
+maneuver and integrated regression checks also passed at this revision.
+
 The first [public Octave regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46403509239)
 passed. The table lookup fixture differed from the reference by at most
 4.10e-12 in the logged history and 7.28e-12 in the motor cases. The same

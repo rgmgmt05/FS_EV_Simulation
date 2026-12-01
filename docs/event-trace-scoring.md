@@ -53,8 +53,8 @@ projection to the next route interval, preventing a jump at the shared
 skidpad center. Feed the next cursor through a sampled Unit Delay when
 connecting the controller. Supply wheelbase and steering limits from the
 selected vehicle configuration and let the existing powertrain/brake
-controller follow the speed reference. Guarded suite `course-controller`
-will run the separate R2025b algebraic fixture before any vehicle integration.
+controller follow the speed reference. The `simulink-course` verification
+executes the separate R2025b algebraic fixture before the vehicle integration.
 
 The Lite vehicle calls the controller every 20 ms. The explicit Simulink
 course model uses a 20 ms plant sample and a Unit Delay on the path cursor.
@@ -79,6 +79,8 @@ Select `Backend="Simulink"` for the generated reduced diagram or
 `Backend="Full"` for native Multibody and Driveline. Full uses the Detailed
 profile. These calls build separate course diagrams in the output folders.
 The design app displays native runs using the logged chassis and hub frames.
+For Full, `replay.mat` retains original solver samples near a 10 ms display
+grid. `trace.csv` and the MATLAB return value keep the whole logged history.
 
 ```shell
 python -B tools/score_events.py results/auto-nominal/trace.csv config/events/autocross-synthetic.json > results/auto-nominal/score.json

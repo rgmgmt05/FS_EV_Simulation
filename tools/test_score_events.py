@@ -94,11 +94,14 @@ class EventTests(unittest.TestCase):
 
     def test_endurance_range_checks_and_lap_count(self):
         config = event_config("endurance")
+        config["nominal_lap_distance_m"] = 34
         samples = circuit(2)
         result = score(samples, config)
         self.assertEqual(result["status"], "COMPLETE")
         self.assertEqual(result["net_pack_energy_j"], 12000)
         self.assertEqual(result["lap_net_pack_energy_j"], [6000, 6000])
+        self.assertEqual(result["completed_nominal_distance_m"], 68)
+        self.assertEqual(result["travel_distance_m"], 68)
         samples[2]["motor_temp_c"] = 110
         config["limits"]["energy_max_j"] = 10000
         result = score(samples, config)

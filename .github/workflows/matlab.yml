@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, native-full-smoke, native-full-causality, validation-suite, event-benchmarks, event-autocross, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, native-full-smoke, native-full-causality, validation-suite, event-benchmarks, event-autocross, endurance-distance, design-ui]
 
 permissions:
   contents: read
@@ -229,13 +229,15 @@ jobs:
             timing.json
             results/event/
   endurance-benchmarks:
-    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'event-benchmarks'
+    if: github.event_name == 'workflow_dispatch' && (inputs.scope == 'event-benchmarks' || inputs.scope == 'endurance-distance')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        profile: [Baseline, Detailed]
+        profile: ${{ fromJSON(inputs.scope == 'endurance-distance' && '["Baseline"]' || '["Baseline","Detailed"]') }}
+    env:
+      BENCHMARK_SCOPE: ${{ inputs.scope }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -243,7 +245,11 @@ jobs:
       - name: Prepare pinned JSAE route and endurance limits
         run: |
           curl -fsSL https://github.com/JSAE-ARCHIVES/FSAEJ-simulator/releases/download/v2.1.0/ASE_Endurance.zip -o "$RUNNER_TEMP/ase.zip"
-          python3 -B tools/import_ase_route.py "$RUNNER_TEMP/ase.zip" route.csv --laps 2 --timing-json timing.json --limits-json config/events/ase-endurance-limits.json
+          course_length=(--laps 2)
+          if [[ "$BENCHMARK_SCOPE" == endurance-distance ]]; then
+            course_length=(--minimum-distance-m 20000)
+          fi
+          python3 -B tools/import_ase_route.py "$RUNNER_TEMP/ase.zip" route.csv "${course_length[@]}" --timing-json timing.json --limits-json config/events/ase-endurance-limits.json
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: R2025bU1
@@ -254,11 +260,20 @@ jobs:
         run: |
           python3 -B tools/score_events.py results/event/trace.csv timing.json > results/event/score.json
           cat results/event/score.json
-          python3 -c 'import json,math; r=json.load(open("results/event/score.json")); assert r["status"]=="COMPLETE" and not r["limit_violations"]; assert len(r["lap_times_s"])==2; assert math.isclose(sum(r["lap_net_pack_energy_j"]),r["net_pack_energy_j"],abs_tol=1e-6)'
+          python3 - <<'PY'
+          import json, math, os
+          r = json.load(open("results/event/score.json"))
+          timing = json.load(open("timing.json"))
+          assert r["status"] == "COMPLETE" and not r["limit_violations"]
+          assert len(r["lap_times_s"]) == timing["laps"]
+          assert math.isclose(sum(r["lap_net_pack_energy_j"]), r["net_pack_energy_j"], abs_tol=1e-6)
+          if os.environ["BENCHMARK_SCOPE"] == "endurance-distance":
+              assert min(r["completed_nominal_distance_m"], r["travel_distance_m"]) >= 20000
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MATLAB-ASE-${{ matrix.profile }}-summary
+          name: MATLAB-ASE-${{ matrix.profile }}-${{ inputs.scope }}-summary
           path: results/event/score.json
 
   event-comparison:

@@ -91,6 +91,12 @@ to the pinned importer command, then pass the resulting timing JSON to the
 scorer. The energy allowance uses 70% of the provisional 21 Ah capacity at
 350 V. Keep the converted course and replay local.
 
+Use `--minimum-distance-m 20000` instead of `--laps` to round up to a whole
+number of ASE simulator laps at the nominal distance. The scoring summary
+reports both completed nominal distance and distance integrated from the
+trajectory. The 20 km benchmark uses the approximate endurance distance
+in the [2026 Formula SAE Japan event overview](https://en.jsae.or.jp/formula/fsaej/outline/).
+
 ## Local ASE setup comparison
 
 Run the pinned importer first. For each design, use a separate local output folder. Run `run_lite_route_octave(routeFile,traceFile,'ASE',1.0)` with GNU Octave and the tools folder on the path. Repeat with chain scale 1.1. The harness writes replay.mat in its working directory. Name the trace trace.csv, copy the matching gate document as timing.json, and save the scorer output as score.json. Compare the two folders with tools/compare_lite_ase.py. Keep the route and replay local under the JSAE terms described in [third-party notices](../THIRD_PARTY_NOTICES.md).

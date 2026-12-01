@@ -292,6 +292,13 @@ def score(trace, config):
     if crossings:
         end = crossings[-1] if result["status"] == "COMPLETE" else trace[-1]["time_s"]
         timed = time_window(trace, crossings[0], end)
+        if event in {"endurance", "timed-lap"}:
+            timed_points = xy(timed)
+            result["travel_distance_m"] = math.fsum(math.dist(a, b) for a, b in zip(timed_points, timed_points[1:]))
+            if "nominal_lap_distance_m" in config:
+                lap_distance = config["nominal_lap_distance_m"]
+                require(math.isfinite(lap_distance) and lap_distance>0, "Invalid nominal lap distance")
+                result["completed_nominal_distance_m"] = ((len(crossings)-1)//len(lap))*lap_distance
         if event == "timed-lap":
             result["net_pack_energy_j"] = net_energy(timed)
             if len(crossings) == len(order):

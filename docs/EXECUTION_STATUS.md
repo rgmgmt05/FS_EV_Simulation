@@ -36,6 +36,12 @@ assembled them on one chassis. In the axle tests, the maximum stroke difference
 from Lite K&C was 0.56 micrometers. The four-corner job charged at most 402 MiB
 to its cgroup and recorded no out-of-memory events.
 
+The first hosted native driveline build exposed a missing embedded lookup
+function in generated MATLAB Function code. Both builders now use the same
+source composition. The [corrected native driveline smoke](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46543549405)
+compiled and ran 2 s of acceleration. The peak rotational energy residual
+was 0.0097 J.
+
 The [three-profile Lite refinement](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46542844092)
 passed StepSteer and SplitMu at three step sizes for each profile. Reported
 histories include wheel speeds, LSD slip, SOC and terminal energy. Acceleration

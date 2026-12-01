@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, event-benchmarks, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, native-full-smoke, validation-suite, event-benchmarks, design-ui]
 
 permissions:
   contents: read
@@ -122,13 +122,13 @@ jobs:
           if-no-files-found: ignore
 
   native-assembly:
-    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["native-assembly","native-axles","native-four","native-driveline","native-full-compile"]'), inputs.scope)
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["native-assembly","native-axles","native-four","native-driveline","native-full-compile","native-full-smoke","validation-suite"]'), inputs.scope)
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        partition: ${{ fromJSON(inputs.scope == 'native-full-compile' && '["full-compile"]' || inputs.scope == 'native-driveline' && '["driveline"]' || inputs.scope == 'native-four' && '["four"]' || inputs.scope == 'native-axles' && '["front-pair","rear-pair"]' || '["chassis","front-left","rear-left"]') }}
+        partition: ${{ fromJSON('{"native-assembly":["chassis","front-left","rear-left"],"native-axles":["front-pair","rear-pair"],"native-four":["four"],"native-driveline":["driveline"],"native-full-compile":["full-compile"],"native-full-smoke":["full-smoke"],"validation-suite":["validation-suite"]}')[inputs.scope] }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -136,7 +136,7 @@ jobs:
       - uses: matlab-actions/setup-matlab@v3
         with:
           release: R2025bU1
-          products: Simulink Simscape Simscape_Multibody ${{ contains(fromJSON('["driveline","full-compile"]'), matrix.partition) && 'Stateflow Simscape_Driveline' || '' }}
+          products: Simulink Simscape Simscape_Multibody ${{ contains(fromJSON('["driveline","full-compile","full-smoke","validation-suite"]'), matrix.partition) && 'Stateflow Simscape_Driveline' || '' }}
       - uses: matlab-actions/run-command@v3
         timeout-minutes: 15
         with:
@@ -147,6 +147,8 @@ jobs:
             disp(message);
             partition="${{ matrix.partition }}";
             if partition=="full-compile", verify_gate_b2_build("results/native-assembly");
+            elseif partition=="full-smoke", fs_gate_b("full-smoke");
+            elseif partition=="validation-suite", fs_validation_suite();
             elseif partition=="driveline", fs_gate_b("smoke");
             else, verify_gate_b2_geometry("results/native-assembly",partition,true);
             end;
@@ -175,6 +177,11 @@ jobs:
             results/native-assembly/*.txt
             results/native-coupling/smoke/*.csv
             results/native-coupling/smoke/*.log
+            results/native-coupling/full-smoke/*.csv
+            results/native-coupling/full-smoke/*.log
+            results/tests.csv
+            results/metrics.csv
+            results/validation-suite.csv
           if-no-files-found: ignore
 
   event-benchmarks:

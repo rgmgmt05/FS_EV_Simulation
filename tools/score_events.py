@@ -10,6 +10,7 @@ from pathlib import Path
 
 
 REQUIRED = {"time_s", "x_m", "y_m", "speed_mps", "pack_power_w"}
+WHEELS = ("fl", "fr", "rl", "rr")
 ENDURANCE_CHANNELS = {
     "soc_min": ("soc", min),
     "voltage_min_v": ("pack_voltage_v", min),
@@ -172,19 +173,44 @@ def xy(trace):
     return [(row["x_m"], row["y_m"]) for row in trace]
 
 
+def wheel_positions(trace, corner):
+    x, y = f"{corner}_x_m", f"{corner}_y_m"
+    require({x, y} <= set(trace[0]), f"Missing wheel trace for {corner.upper()}")
+    return [(row[x], row[y]) for row in trace]
+
+
+def swept_hit(point, radius, positions):
+    return any(segment_distance_sq(point, a, b) <= radius**2 for a, b in zip(positions, positions[1:]))
+
+
 def course_observations(trace, config):
     positions = xy(trace)
+    wheel_radius = config.get("wheel_envelope_radius_m")
+    wheels = {}
+    if wheel_radius is not None:
+        require(math.isfinite(wheel_radius) and wheel_radius > 0 and config.get("centerline_m") is not None,
+                "A positive wheel radius and a course corridor are required")
+        wheels = {corner: wheel_positions(trace, corner) for corner in WHEELS}
     hits = []
+    wheel_hits = []
     for cone in config.get("cones", []):
         radius = cone["envelope_radius_m"]
         point = tuple(cone["center_m"])
         require(radius > 0 and math.isfinite(radius) and len(point) == 2 and all(map(math.isfinite, point)),
                 "Invalid cone envelope")
-        if any(segment_distance_sq(point, a, b) <= radius**2 for a, b in zip(positions, positions[1:])):
+        wheel_hit = False
+        if wheels and "marker_radius_m" in cone:
+            marker_radius = cone["marker_radius_m"]
+            require(math.isfinite(marker_radius) and marker_radius > 0, "Invalid cone marker radius")
+            wheel_hit = any(swept_hit(point, marker_radius+wheel_radius, samples) for samples in wheels.values())
+            if wheel_hit:
+                wheel_hits.append(cone["id"])
+        if wheel_hit or swept_hit(point, radius, positions):
             hits.append(cone["id"])
     require(len(set(hits)) == len(hits), "Duplicated cone IDs")
     centerline = config.get("centerline_m")
     off_course = None
+    wheel_observations = {}
     if centerline is not None:
         width = config["centerline_half_width_m"]
         require(len(centerline) >= 2 and width > 0 and math.isfinite(width), "Invalid course corridor")
@@ -192,9 +218,20 @@ def course_observations(trace, config):
                 "Nonfinite course centerline")
         segments = list(zip(centerline, centerline[1:]))
         off_course = sum(min(segment_distance_sq(p, a, b) for a, b in segments) > width**2 for p in positions)
+        if wheels:
+            require(width > wheel_radius, "Wheel radius exceeds the corridor half-width")
+            threshold_sq = (width-wheel_radius)**2
+            outside = {corner: [min(segment_distance_sq(p, a, b) for a, b in segments) > threshold_sq
+                                for p in samples] for corner, samples in wheels.items()}
+            wheel_observations = {
+                "wheel_envelope_outside_samples": sum(any(row) for row in zip(*outside.values())),
+                "wheel_envelope_outside_by_corner": {corner: sum(samples) for corner, samples in outside.items()},
+                "wheel_cone_hits": wheel_hits,
+            }
     penalty = config.get("cone_penalty_s", 0)
     require(math.isfinite(penalty) and penalty >= 0, "Invalid cone penalty")
-    return {"cone_hits": hits, "cone_penalty_s": penalty * len(hits), "off_course_samples": off_course}
+    return {"cone_hits": hits, "cone_penalty_s": penalty * len(hits), "off_course_samples": off_course,
+            **wheel_observations}
 
 
 def endurance_limits(trace, energy, config):
@@ -261,7 +298,7 @@ def score(trace, config):
                 result.update(lap_statistics(timed, crossings, len(lap)))
             return result
         result.update(course_observations(timed, config), net_pack_energy_j=net_energy(timed))
-        if result["off_course_samples"]:
+        if result["off_course_samples"] or result.get("wheel_envelope_outside_samples"):
             result["status"] = "OFF_COURSE"
         if event == "endurance":
             observed, violations = endurance_limits(timed, result["net_pack_energy_j"], config)

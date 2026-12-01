@@ -22,10 +22,15 @@ Each custom gate defines a center, a forward normal, and a half-width in
 metres. A forward intersection must land within the aperture. An early
 re-crossing of the timing line invalidates an incomplete checkpoint
 sequence. The lap time remains separately visible from cone penalties.
-Cone detection uses a configured reference-point envelope swept between
-samples. Corridor detection counts sampled reference points and cannot
-establish wheel or vehicle-envelope eligibility. Temperature thresholds or
-penalty magnitudes in the fixture carry no competition-authority claim.
+The scorer sweeps the configured reference-point envelope between samples.
+Enable `wheel_envelope_radius_m` in a course with a centerline corridor to
+count outside samples by wheel and reject a run if any wheel envelope
+leaves the corridor. With `marker_radius_m` on a cone, the scorer also
+sweeps each wheel circle against that cone and records which cones touch
+the wheel envelopes. The MATLAB course runner exports wheel centers with
+`fs_event_trace(r,file,c)`. These are planar wheel envelopes in a sampled
+centerline corridor. Supply surveyed boundaries and event-specific
+disqualification criteria for competition analysis.
 
 The 75 m metric follows the [Formula SAE Japan event outline](https://www.jsae.or.jp/formula/fsaej/outline/).
 The skidpad dimensions and lap order follow D4.1 and D4.2 of the
@@ -53,7 +58,7 @@ will run the separate R2025b algebraic fixture before any vehicle integration.
 
 The Lite vehicle calls the controller every 20 ms. The next acceptance for
 native and reduced Simulink covers an equivalent sampled controller
-connection and wheel-envelope track checks. See the [execution record](EXECUTION_STATUS.md)
+connection. See the [execution record](EXECUTION_STATUS.md)
 for tested routes, designs and limits.
 
 ## MATLAB course runs and comparison

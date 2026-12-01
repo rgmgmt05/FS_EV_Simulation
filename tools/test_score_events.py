@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from course_route import waypoints
-from score_events import score
+from score_events import WHEELS, course_observations, score
 
 
 def row(t, x, y, speed=10, power=1000):
@@ -128,12 +128,30 @@ class EventTests(unittest.TestCase):
     def test_synthetic_autocross_route_crosses_the_gates_in_order(self):
         source = Path(__file__).resolve().parents[1] / "config/events/autocross-synthetic.json"
         config = json.loads(source.read_text(encoding="utf-8"))
+        config.pop("wheel_envelope_radius_m")
         route = waypoints(config, 6, 2)
         ideal = [row(s / 6, x, y, speed) for s, x, y, speed in route]
         result = score(ideal, config)
         self.assertEqual(result["status"], "COMPLETE")
         self.assertEqual(result["gates_completed"], 5)
         self.assertEqual(result["off_course_samples"], 0)
+
+    def test_wheel_clearance_and_cone_sweep_see_outside_the_body_reference(self):
+        samples = [row(0, 0, 0), row(1, 4, 0)]
+        config = {"centerline_m": [(0, 0), (4, 0)], "centerline_half_width_m": 1.05,
+                  "wheel_envelope_radius_m": 0.1, "cone_penalty_s": 2,
+                  "cones": [{"id": "right", "center_m": [2, 1], "envelope_radius_m": 0.1,
+                             "marker_radius_m": 0.12}]}
+        for sample in samples:
+            for corner in WHEELS:
+                sample[f"{corner}_x_m"] = sample["x_m"]
+                sample[f"{corner}_y_m"] = 1 if corner == "fr" else 0
+        result = course_observations(samples, config)
+        self.assertEqual(result["off_course_samples"], 0)
+        self.assertEqual(result["wheel_envelope_outside_samples"], 2)
+        self.assertEqual(result["wheel_envelope_outside_by_corner"], {"fl": 0, "fr": 2, "rl": 0, "rr": 0})
+        self.assertEqual(result["wheel_cone_hits"], ["right"])
+        self.assertEqual(result["cone_penalty_s"], 2)
 
     def test_route_rejects_invalid_speed_and_an_open_circuit(self):
         with self.assertRaisesRegex(ValueError, "positive"):

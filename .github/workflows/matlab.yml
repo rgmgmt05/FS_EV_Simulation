@@ -12,7 +12,7 @@ on:
         required: true
         default: smoke
         type: choice
-        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, native-full-smoke, validation-suite, event-benchmarks, design-ui]
+        options: [smoke, lite-horizons, lite-refinement, native-ports, native-assembly, native-axles, native-four, native-driveline, native-full-compile, native-full-smoke, validation-suite, event-benchmarks, event-autocross, design-ui]
 
 permissions:
   contents: read
@@ -185,7 +185,7 @@ jobs:
           if-no-files-found: ignore
 
   event-benchmarks:
-    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'event-benchmarks'
+    if: github.event_name == 'workflow_dispatch' && (inputs.scope == 'event-benchmarks' || inputs.scope == 'event-autocross')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     strategy:
@@ -216,7 +216,7 @@ jobs:
         run: |
           python3 -B tools/score_events.py results/event/trace.csv timing.json > results/event/score.json
           cat results/event/score.json
-          python3 -c 'import json; r=json.load(open("results/event/score.json")); assert r["status"]=="COMPLETE" and r["off_course_samples"]==0 and len(r["lap_times_s"])==1'
+          python3 -c 'import json; r=json.load(open("results/event/score.json")); assert r["status"]=="COMPLETE" and r["wheel_envelope_outside_samples"]==0 and len(r["lap_times_s"])==1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

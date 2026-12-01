@@ -12,10 +12,11 @@
     "south": {"center_m":[0,-13],"forward":[2.96329,0.73869],"half_width_m":2.2}
   },
   "centerline_half_width_m": 2.2,
+  "wheel_envelope_radius_m": 0.1,
   "cone_penalty_s": 2,
   "cones": [
-    {"id":"outside-north","center_m":[0,14.5],"envelope_radius_m":0.6},
-    {"id":"outside-west","center_m":[-17.14,0],"envelope_radius_m":0.6}
+    {"id":"outside-north","center_m":[0,14.5],"envelope_radius_m":0.6,"marker_radius_m":0.12},
+    {"id":"outside-west","center_m":[-17.14,0],"envelope_radius_m":0.6,"marker_radius_m":0.12}
   ],
   "centerline_m": [
     [14.14868,-6.24669],

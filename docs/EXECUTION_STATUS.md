@@ -1,5 +1,24 @@
 # Execution status
 
+The R2025b delivery passed [clean Linux acceptance](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46752704517)
+and [clean Windows acceptance](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46755112596).
+Both opened the extracted MATLAB project, ran the delivered reduced model,
+exercised the Workbench, and checked the replay and design-study workflow.
+The Windows Job Object supervised a live native Full acceleration run from
+the extracted archive. The independent scorer reported 5.069673 s to 75 m
+for the provisional reference vehicle. The same guard also passed the
+[R2025b startup and timeout checks](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46753487903).
+Windows requires approximately 6 GiB available RAM at Full launch. The
+developer host verified the Git-free worker snapshot in preparation mode.
+
+The verified `FS-EV-R2025b.zip` was built from `319cf72`. Its SHA-256 is
+`35e0a9f55d02d05b23faf55c6d05e84b842c2b139a0d8a3785dbe175fddb9359`.
+Verification includes the manifest hashes and the five packaged scored
+event examples. The delivery branch also passed the
+[MATLAB regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46755128524)
+and [integrated offline regression](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46755128485)
+at `3c05dd8`. The working vehicle specification remains provisional.
+
 The [delivery plan](DELIVERY_PLAN.md) tracks product acceptance separately
 from the underlying physics suites. The initial
 [workbench UI acceptance](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46746631923)
@@ -8,8 +27,7 @@ displayed a two-case design study, opened the replay and imported both
 runs into Simulation Data Inspector. The
 [model generation run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46746133064)
 generated the reduced, native Driveline and native Full diagrams and
-ran the reduced and guarded Full vehicle. Release status depends on
-checking the staged ZIP in a separate R2025b session.
+ran the reduced and guarded Full vehicle.
 
 The [clean-package run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46750448970)
 verified all eight project checks, the three supplied diagrams, live
@@ -20,8 +38,8 @@ advanced from a file-system startup error to a license-file error with
 isolated preferences and temporary files and an explicit startup folder.
 The Full workbench worker uses that startup configuration. The automatic
 license on the hosted Windows MATLAB action did not extend to its
-direct child. A live launch from an independently licensed Windows
-installation remains a distinct acceptance check.
+direct child. The final clean Windows acceptance launches the licensed
+MathWorks Action inside the same watchdog.
 The [licensed Windows watchdog run](https://github.com/rgmgmt05/FS_EV_Simulation/actions/runs/46753487903)
 placed the MathWorks Action and actual R2025b in the Windows Job Object.
 The normal command exited and the deliberate timeout terminated the
